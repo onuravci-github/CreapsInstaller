@@ -1,0 +1,179 @@
+<UserControl x:Class="Creaps.Setup.Ui.Shell"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:Creaps.Setup.Ui"
+             xmlns:l="clr-namespace:Creaps.Setup"
+             Width="460" Height="560">
+    <!--
+      The installer window, in Painter's dark theme. Accent = blue→violet gradient (#6E8DFF → #A06BFF, 35°), the same in every app.
+      Every screen uses the same rows, so the header, the visual, the title and the main button never move between screens:
+        header 52 | 20 | visual 128 | 18 | title 40 | subtitle 46 | info 84 | primary 48 | 8 | secondary 40 | rest
+    -->
+    <UserControl.Resources>
+        <Style x:Key="Rows" TargetType="Grid">
+            <Setter Property="Margin" Value="0,52,0,0"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid x:Name="Card" Background="#14161B">
+        <!-- Title bar: logo + wordmark as one unit on the left, window buttons with their own margin on the right -->
+        <Grid x:Name="TitleBar" Height="52" VerticalAlignment="Top" Background="Transparent">
+            <StackPanel Orientation="Horizontal" Margin="20,0,0,0" VerticalAlignment="Center">
+                <Path Data="{x:Static ui:Brand.Flame}" Fill="#E7E9EE" Stretch="Uniform" Height="26" VerticalAlignment="Center"/>
+                <TextBlock Text="Creaps" Foreground="#E7E9EE" FontSize="14" FontWeight="SemiBold" Margin="9,0,0,1" VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">
+                <Button Style="{StaticResource ChromeButton}" Content="&#xE921;" Click="Minimize_Click"/>
+                <Button Style="{StaticResource CloseButton}" Content="&#xE8BB;" Click="Close_Click" Margin="2,0,0,0" IsEnabled="{Binding IsBusy, Converter={x:Static ui:Not.I}}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- ===== Welcome ===== -->
+        <Grid Style="{StaticResource Rows}" Visibility="{Binding Screen, Converter={StaticResource ScreenVis}, ConverterParameter=Welcome}" ui:Anim.Enter="True">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="20"/><RowDefinition Height="128"/><RowDefinition Height="18"/><RowDefinition Height="40"/><RowDefinition Height="46"/>
+                <RowDefinition Height="84"/><RowDefinition Height="48"/><RowDefinition Height="8"/><RowDefinition Height="40"/><RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Image Grid.Row="1" Source="{Binding AppIcon}" Width="108" Height="108" RenderOptions.BitmapScalingMode="HighQuality" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="3" Text="{Binding AppName}" Foreground="{StaticResource Text1}" FontSize="30" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="4" Text="{Binding Description}" Foreground="{StaticResource Text2}" FontSize="14" TextAlignment="Center" TextWrapping="Wrap"
+                       MaxWidth="360" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,2,0,0" LineHeight="20"/>
+            <StackPanel Grid.Row="5" HorizontalAlignment="Center" VerticalAlignment="Top">
+                <TextBlock Text="{Binding MetaText}" Foreground="{StaticResource Text3}" FontSize="12" HorizontalAlignment="Center"/>
+                <Border Visibility="{Binding ConflictText, Converter={StaticResource NullToCollapsed}}" Background="#1FF5B451" CornerRadius="8"
+                        Padding="10,6" Margin="0,8,0,0" MaxWidth="360">
+                    <TextBlock Text="{Binding ConflictText}" Foreground="#F5C77E" FontSize="11.5" TextWrapping="Wrap" TextAlignment="Center" LineHeight="16"/>
+                </Border>
+            </StackPanel>
+            <Button Grid.Row="6" Style="{StaticResource PrimaryButton}" Width="300" Content="{Binding InstallButtonText}"
+                    Command="{Binding InstallCommand}" IsDefault="True" x:Name="InstallButton"/>
+
+            <!-- Options -->
+            <Border Grid.Row="8" Grid.RowSpan="2" VerticalAlignment="Bottom" BorderBrush="{StaticResource Hairline2}" BorderThickness="0,1,0,0" Padding="20,14,16,14">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Background="#1A1D24" BorderBrush="{StaticResource Hairline}" BorderThickness="1" CornerRadius="8" Height="32" Padding="10,0,10,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Path Data="M1,2.2 C1,1.5 1.5,1 2.2,1 L5.4,1 L7,2.6 L12.8,2.6 C13.5,2.6 14,3.1 14,3.8 L14,10.8 C14,11.5 13.5,12 12.8,12 L2.2,12 C1.5,12 1,11.5 1,10.8 Z M1,4.6 L14,4.6"
+                                      Stroke="{StaticResource Text3}" StrokeThickness="1.2" Width="15" Height="13" VerticalAlignment="Center" StrokeLineJoin="Round"/>
+                                <TextBlock Grid.Column="1" Text="{Binding InstallDirDisplay}" ToolTip="{Binding InstallDir}" Foreground="{StaticResource Text2}" FontSize="12"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="9,0,0,1"/>
+                            </Grid>
+                        </Border>
+                        <Button Grid.Column="1" Style="{StaticResource LinkButton}" Content="{l:T welcome.change}" Command="{Binding ChangeDirCommand}"
+                                IsEnabled="{Binding CanChangeDir}" VerticalAlignment="Center" Padding="10,6,4,6"/>
+                    </Grid>
+                    <Grid Height="28" Margin="0,8,0,0">
+                        <CheckBox Style="{StaticResource Check}" Content="{l:T welcome.desktop}" IsChecked="{Binding DesktopShortcut}" HorizontalAlignment="Left" Margin="1,0,0,0"/>
+                        <Button Style="{StaticResource SmallButton}" HorizontalAlignment="Right" Command="{Binding LanguageCommand}" ToolTip="{l:T welcome.language}" Margin="0,0,-4,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE774;" FontFamily="{StaticResource Glyphs}" FontSize="12" VerticalAlignment="Center" Margin="0,1,7,0"/>
+                                <TextBlock Text="{Binding LanguageName}" VerticalAlignment="Center" Margin="0,0,0,1"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ===== Progress + Done (install and uninstall) ===== -->
+        <Grid Style="{StaticResource Rows}" Visibility="{Binding Screen, Converter={StaticResource ScreenVis}, ConverterParameter=Progress|Done}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="20"/><RowDefinition Height="128"/><RowDefinition Height="18"/><RowDefinition Height="40"/><RowDefinition Height="46"/>
+                <RowDefinition Height="84"/><RowDefinition Height="48"/><RowDefinition Height="8"/><RowDefinition Height="40"/><RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Grid Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ui:FlameView x:Name="FlameGlow" Width="93" Height="128" Level="{Binding FlameLevel}" Fill="{Binding FlameFill}"
+                              EmptyBrush="Transparent" Opacity="{Binding GlowOpacity}" IsHitTestVisible="False">
+                    <ui:FlameView.Effect><BlurEffect Radius="36"/></ui:FlameView.Effect>
+                </ui:FlameView>
+                <ui:FlameView x:Name="Flame" Width="93" Height="128" Level="{Binding FlameLevel}" Fill="{Binding FlameFill}" EmptyBrush="#262A33"/>
+                <!-- Badge on the done screen: tick after install, cross after uninstall -->
+                <Grid Width="34" Height="34" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-12,2"
+                      Visibility="{Binding Screen, Converter={StaticResource ScreenVis}, ConverterParameter=Done}" ui:Anim.Enter="True" ui:Anim.Delay="120">
+                    <Ellipse Fill="#14161B" Width="40" Height="40" Margin="-3"/>
+                    <Ellipse Fill="{Binding AccentBrush}"/>
+                    <Path Data="{StaticResource TickGeometry}" Stroke="{Binding OnAccentBrush}" StrokeThickness="2.6" Width="15" Height="15" Stretch="Uniform"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,1,0,0"
+                          Visibility="{Binding Uninstall, Converter={x:Static ui:BoolToCollapsed.I}}"/>
+                    <Path Data="M5,5 L13,13 M13,5 L5,13" Stroke="{Binding OnAccentBrush}" StrokeThickness="2.4" Width="11" Height="11" Stretch="Uniform"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Visibility="{Binding Uninstall, Converter={StaticResource BoolToVis}}"/>
+                </Grid>
+            </Grid>
+
+            <!-- Working -->
+            <TextBlock Grid.Row="3" Text="{Binding ProgressTitle}" Foreground="{StaticResource Text1}" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Visibility="{Binding Screen, Converter={StaticResource ScreenVis}, ConverterParameter=Progress}"/>
+            <TextBlock Grid.Row="4" Text="{Binding StepText}" Foreground="{StaticResource Text2}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,2,0,0"
+                       TextTrimming="CharacterEllipsis" MaxWidth="380" Visibility="{Binding Screen, Converter={StaticResource ScreenVis}, ConverterParameter=Progress}"/>
+            <Grid Grid.Row="6" Width="300" VerticalAlignment="Center" Visibility="{Binding Screen, Converter={StaticResource ScreenVis}, ConverterParameter=Progress}">
+                <Border Height="6" CornerRadius="3" Background="#262A33"/>
+                <Border Height="6" CornerRadius="3" HorizontalAlignment="Left" Background="{Binding AccentGradient}"
+                        Width="{Binding Progress, Converter={x:Static ui:Scale.I}, ConverterParameter=300}"/>
+            </Grid>
+            <TextBlock Grid.Row="8" Text="{Binding PercentText}" Foreground="{StaticResource Text2}" FontSize="13" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
+                       HorizontalAlignment="Center" VerticalAlignment="Top" Visibility="{Binding Screen, Converter={StaticResource ScreenVis}, ConverterParameter=Progress}"/>
+
+            <!-- Done -->
+            <TextBlock Grid.Row="3" Text="{Binding DoneTitle}" Foreground="{StaticResource Text1}" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Visibility="{Binding Screen, Converter={StaticResource ScreenVis}, ConverterParameter=Done}" ui:Anim.Enter="True"/>
+            <TextBlock Grid.Row="4" Text="{Binding DoneSubtitle}" Foreground="{StaticResource Text2}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,2,0,0"
+                       Visibility="{Binding Screen, Converter={StaticResource ScreenVis}, ConverterParameter=Done}"/>
+            <Button Grid.Row="6" Style="{StaticResource PrimaryButton}" Width="300" Content="{Binding OpenText}" Command="{Binding OpenCommand}" x:Name="OpenButton"
+                    Visibility="{Binding ShowOpen, Converter={StaticResource BoolToVis}}"/>
+            <Button Grid.Row="8" Style="{StaticResource GhostButton}" Width="300" Content="{l:T done.close}" Command="{Binding CloseCommand}" x:Name="DoneClose"
+                    Visibility="{Binding Screen, Converter={StaticResource ScreenVis}, ConverterParameter=Done}"/>
+        </Grid>
+
+        <!-- ===== Uninstall confirm ===== -->
+        <Grid Style="{StaticResource Rows}" Visibility="{Binding Screen, Converter={StaticResource ScreenVis}, ConverterParameter=UninstallConfirm}" ui:Anim.Enter="True">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="20"/><RowDefinition Height="128"/><RowDefinition Height="18"/><RowDefinition Height="40"/><RowDefinition Height="46"/>
+                <RowDefinition Height="84"/><RowDefinition Height="48"/><RowDefinition Height="8"/><RowDefinition Height="40"/><RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Image Grid.Row="1" Source="{Binding AppIcon}" Width="108" Height="108" RenderOptions.BitmapScalingMode="HighQuality" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="3" Text="{Binding UninstallTitle}" Foreground="{StaticResource Text1}" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="4" Text="{Binding UninstallSubtitle}" Foreground="{StaticResource Text2}" FontSize="14" HorizontalAlignment="Center" TextAlignment="Center"
+                       TextWrapping="Wrap" MaxWidth="360" VerticalAlignment="Top" Margin="0,2,0,0"/>
+            <Border Grid.Row="5" Background="{StaticResource Surface1}" BorderBrush="{StaticResource Hairline}" BorderThickness="1" CornerRadius="10" Width="300"
+                    Padding="14,9,14,10" VerticalAlignment="Top" Margin="0,-12,0,0" Visibility="{Binding HasDataFolders, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <CheckBox Style="{StaticResource Check}" FontSize="13" IsChecked="{Binding DeleteData}" Content="{l:T uninstall.data}" Foreground="{StaticResource Text1}"/>
+                    <TextBlock Text="{Binding DataFoldersText}" Foreground="{StaticResource Text3}" FontSize="11" Margin="25,4,0,0" TextTrimming="CharacterEllipsis" LineHeight="15"/>
+                </StackPanel>
+            </Border>
+            <Button Grid.Row="6" Style="{StaticResource NeutralButton}" Width="300" Content="{l:T uninstall.button}" Command="{Binding UninstallCommand}" x:Name="UninstallButton"/>
+            <Button Grid.Row="8" Style="{StaticResource GhostButton}" Width="300" Content="{l:T uninstall.cancel}" Command="{Binding CloseCommand}" IsCancel="True"/>
+        </Grid>
+
+        <!-- ===== Error ===== -->
+        <Grid Style="{StaticResource Rows}" Visibility="{Binding Screen, Converter={StaticResource ScreenVis}, ConverterParameter=Error}" ui:Anim.Enter="True">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="20"/><RowDefinition Height="128"/><RowDefinition Height="18"/><RowDefinition Height="40"/><RowDefinition Height="46"/>
+                <RowDefinition Height="84"/><RowDefinition Height="48"/><RowDefinition Height="8"/><RowDefinition Height="40"/><RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Grid Grid.Row="1" Width="88" Height="88" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Ellipse Fill="#21242C"/>
+                <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource Glyphs}" FontSize="34" Foreground="{StaticResource Warning}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,3"/>
+            </Grid>
+            <TextBlock Grid.Row="3" Text="{Binding ErrorTitle}" Foreground="{StaticResource Text1}" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <ScrollViewer Grid.Row="4" Grid.RowSpan="2" MaxWidth="380" VerticalScrollBarVisibility="Auto" Margin="0,2,0,8">
+                <TextBlock Text="{Binding ErrorText}" Foreground="{StaticResource Text2}" FontSize="13.5" TextAlignment="Center" TextWrapping="Wrap" LineHeight="20"/>
+            </ScrollViewer>
+            <Button Grid.Row="6" Style="{StaticResource PrimaryButton}" Width="300" Content="{l:T error.retry}" Command="{Binding RetryCommand}"
+                    Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}"/>
+            <StackPanel Grid.Row="8" Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button Style="{StaticResource GhostButton}" Content="{Binding CopyText}" Command="{Binding CopyDetailsCommand}" MinWidth="146"/>
+                <Button Style="{StaticResource GhostButton}" Content="{l:T done.close}" Command="{Binding CloseCommand}" MinWidth="146" Margin="8,0,0,0"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

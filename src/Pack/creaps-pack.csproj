@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- creaps-pack: turns an app's publish folder + manifest.json into <Name>-<version>-Setup.exe. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>creaps-pack</AssemblyName>
+    <RootNamespace>Creaps.Pack</RootNamespace>
+    <AssemblyTitle>creaps-pack</AssemblyTitle>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <!-- LZMA SDK (public domain): encoder for packing, decoder for the self-check -->
+    <Compile Include="..\Lzma\*.cs" Link="Lzma\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- The installer stub travels inside creaps-pack.exe, so one file is all an app's Package.cmd needs. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Setup\CreapsSetup.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <EmbeddedResource Include="..\Setup\bin\$(Configuration)\CreapsSetup.exe" LogicalName="CreapsSetup.exe" WithCulture="false" />
+  </ItemGroup>
+</Project>

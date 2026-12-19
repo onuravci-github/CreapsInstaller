@@ -1,0 +1,30 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.0.1</Version>
+    <FileVersion>0.0.1.0</FileVersion>
+    <Company>Creaps</Company>
+    <Authors>Onur AVCI</Authors>
+    <Product>Creaps Installer</Product>
+    <Copyright>© 2026 Onur AVCI</Copyright>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <!-- Test-only code lives in Tests\ (git-ignored). Package.cmd builds with -p:NoTests=true. -->
+  <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)..\Tests') And '$(NoTests)' != 'true'">
+    <DefineConstants>$(DefineConstants);LOCAL_TESTS</DefineConstants>
+    <LocalTests>true</LocalTests>
+  </PropertyGroup>
+  <!-- "Build.cmd test": a stub that honors test-only switches (CREAPS_GITHUB_API) without needing the Tests\ sources. -->
+  <PropertyGroup Condition="'$(TestHooks)' == 'true'">
+    <DefineConstants>$(DefineConstants);TEST_HOOKS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

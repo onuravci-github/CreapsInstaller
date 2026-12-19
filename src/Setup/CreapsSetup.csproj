@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The installer stub. creaps-pack appends an app's payload to this exe. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>CreapsSetup</AssemblyName>
+    <RootNamespace>Creaps.Setup</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Ui\creaps.ico</ApplicationIcon>
+    <AssemblyTitle>Creaps Setup</AssemblyTitle>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Net.Http" />
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <!-- LZMA SDK (public domain), decoder side only -->
+    <Compile Include="..\Lzma\ICoder.cs;..\Lzma\LzOutWindow.cs;..\Lzma\LzmaBase.cs;..\Lzma\LzmaDecoder.cs;..\Lzma\RangeCoder.cs;..\Lzma\RangeCoderBit.cs;..\Lzma\RangeCoderBitTree.cs" Link="Lzma\%(Filename)%(Extension)" />
+    <!-- The same update check the apps copy (shared\UpdateCheck.cs), so the installer and the apps can't drift apart. -->
+    <Compile Include="..\..\shared\UpdateCheck.cs" Link="Shared\UpdateCheck.cs" />
+    <EmbeddedResource Include="Localization\Strings.en.txt" LogicalName="Strings.en.txt" WithCulture="false" />
+    <EmbeddedResource Include="Localization\Strings.tr.txt" LogicalName="Strings.tr.txt" WithCulture="false" />
+    <Resource Include="Ui\creaps.ico" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(LocalTests)' == 'true'">
+    <Compile Include="..\..\Tests\Setup\*.cs" Link="Tests\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,17 @@
+<Window x:Class="Creaps.Setup.Ui.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="CanMinimize"
+        SizeToContent="WidthAndHeight" WindowStartupLocation="CenterScreen" ShowInTaskbar="True"
+        Title="{Binding WindowTitle}" FontFamily="{StaticResource UiFont}" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Auto">
+    <!-- Transparent margin around the card leaves room for the soft shadow. -->
+    <Grid x:Name="Root" Margin="28" Opacity="0">
+        <Grid.RenderTransform><TranslateTransform x:Name="RootShift" Y="8"/></Grid.RenderTransform>
+        <Border x:Name="Shadow" CornerRadius="16" Background="#0A0A0C" Margin="1">
+            <Border.Effect><DropShadowEffect BlurRadius="34" ShadowDepth="8" Direction="270" Opacity="0.55" Color="Black"/></Border.Effect>
+        </Border>
+        <ContentControl x:Name="Host" Focusable="False"/>
+        <Border x:Name="Edge" CornerRadius="16" BorderThickness="1" BorderBrush="#1AFFFFFF" IsHitTestVisible="False"/>
+    </Grid>
+</Window>
