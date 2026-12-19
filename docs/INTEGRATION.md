@@ -6,11 +6,14 @@ publish folder and a small `manifest.json`. This replaces the Inno Setup script 
 
 What the installer does for every app, with nothing to write in the app:
 
-- per-user install to `%LOCALAPPDATA%\Programs\Creaps\<Name>`, no admin rights, no UAC prompt; "Change" opens the installer's
-  own folder picker (same design and language, warns when a folder needs admin rights)
-- Start menu shortcut with AppUserModelID `Creaps.<Name>`; "Create desktop shortcut" is on by default, and an update keeps
+- machine-wide install to `C:\Program Files\Creaps\<Name>` after one UAC prompt (setup, update and uninstall elevate
+  themselves; the app always starts as the normal user, also from "Open <App>" and after an update); "Change" opens the
+  installer's own folder picker (same design and language, warns about folders it can't write to)
+- moving from 0.0.1: a per-user install (`%LOCALAPPDATA%\Programs\Creaps\<Name>` + HKCU uninstall entry) is closed and
+  removed with its shortcuts after the new install succeeds; the user's settings and data stay
+- Start menu shortcut for all users with AppUserModelID `Creaps.<Name>`; "Create desktop shortcut" is on by default, and an update keeps
   the user's earlier choice (a desktop shortcut the user deleted is not brought back)
-- "Apps & features" entry (`HKCU\...\Uninstall\Creaps.<Name>`): publisher Creaps, icon, size, version;
+- "Apps & features" entry for all users (`HKLM\...\Uninstall\Creaps.<Name>`): publisher Creaps, icon, size, version;
   the uninstaller is `<install folder>\CreapsSetup.exe --uninstall` (the same small program also applies updates)
 - upgrade over an existing install: closes the running app (also from the tray) politely, then by force;
   if anything fails, the previous version is put back
@@ -112,7 +115,7 @@ Dist\Scrapbook-0.0.1-Setup.exe /silent /sandbox=%TEMP%\setup-test
 %TEMP%\setup-test\Programs\Creaps\Scrapbook\CreapsSetup.exe --uninstall /silent /sandbox=%TEMP%\setup-test
 ```
 
-With `/sandbox` the install folder, shortcuts, data folders and registry entries all go under that folder and a registry
+A sandbox run never asks for administrator rights. With `/sandbox` the install folder, shortcuts, data folders and registry entries all go under that folder and a registry
 key of its own below `HKCU\Software\Creaps\InstallerTest` (named after the sandbox folder, so test runs with different
 sandbox folders never touch each other; all processes of one test use the same key). To choose the key yourself, set
 `CREAPS_SANDBOX_KEY`, e.g. `Software\Creaps\InstallerTest\scrapbook-tests` (it must be below that key). A sandbox
@@ -196,6 +199,10 @@ The repo must match the installed manifest's `updateRepo`. Errors appear on the 
   by the next install, update or uninstall.
 
 ## Notes
+
+- Elevation and the app's own registry entries: setup runs elevated as the same user who approved the UAC prompt, so
+  `runValues`, `registryKeys`, `registryValues` and `afterInstall`/`beforeUninstall` still act on that user's HKCU. An app
+  must not need administrator rights itself.
 
 - The install folder belongs to the app: anything in it is replaced on update and removed on uninstall.
   Keep user data in `%APPDATA%\Creaps\<Name>` / `%LOCALAPPDATA%\Creaps\<Name>`.

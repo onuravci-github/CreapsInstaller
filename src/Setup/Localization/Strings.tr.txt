@@ -4,6 +4,7 @@ window.setup={0} Kurulumu
 window.uninstall={0} kaldırma
 brand.by=Creaps
 meta.version=Sürüm {0}
+meta.change=Sürüm {0} → {1}
 meta.windows=Windows 10/11
 meta.noadmin=Yönetici izni gerekmez
 

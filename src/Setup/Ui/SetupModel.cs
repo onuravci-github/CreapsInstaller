@@ -70,8 +70,11 @@ namespace Creaps.Setup.Ui
         {
             Pkg = pkg; Env = env; Uninstall = uninstall; UninstallDir = uninstallDir;
             existing = uninstall ? null : Installer.FindExisting(env, pkg.Manifest);
-            installDir = existing?.Dir ?? env.DefaultInstallDir(M.Name);
-            desktopShortcut = Installer.DefaultDesktopShortcut(existing);
+            // An older per-user install (0.0.1) counts as installed too: the welcome screen offers "Update".
+            var legacy = uninstall || existing != null ? null : Installer.FindLegacy(env, pkg.Manifest);
+            installDir = Installer.DefaultDir(env, M, existing, legacy);
+            desktopShortcut = Installer.DefaultDesktopShortcut(existing ?? legacy);
+            if (existing == null && legacy != null) { existing = legacy; existingIsLegacy = true; }
             AppIcon = LoadIcon(pkg.Icon);
             screen = uninstall ? Screen.UninstallConfirm : Screen.Welcome;
             Loc.I.LanguageChanged += RaiseAll;
@@ -107,7 +110,9 @@ namespace Creaps.Setup.Ui
         public ImageSource AppIcon { get; }
         public string VersionText => Loc.F("meta.version", M.Version);
         public string SizeText => Loc.Size(Pkg.AppBytes);
-        public string MetaText => VersionText + "  ·  " + SizeText;
+        /// <summary>"Version 0.0.2 · 29 MB", or "Version 0.0.1 → 0.0.2 · 29 MB" when another version is installed.</summary>
+        public string MetaText => (existing != null && !string.IsNullOrEmpty(existing.Version) && existing.Version != M.Version
+            ? Loc.F("meta.change", existing.Version, M.Version) : VersionText) + "  ·  " + SizeText;
         public string WindowTitle => Uninstall ? Loc.F("window.uninstall", M.Name) : Loc.F("window.setup", M.Name);
         public string LanguageName => Loc.T("language.name");
         public bool IsEnglish => Loc.Lang == "en";
@@ -132,7 +137,9 @@ namespace Creaps.Setup.Ui
         bool desktopShortcut;
         public string InstallDir { get => installDir; set { if (Set(ref installDir, value)) Raise(nameof(InstallDirDisplay)); } }
         public string InstallDirDisplay => PathTrim.Fit(installDir, 300, 12);
-        public bool CanChangeDir => existing == null;
+        bool existingIsLegacy;
+        /// <summary>The folder can be changed for a new install, and when moving off an old per-user install.</summary>
+        public bool CanChangeDir => existing == null || existingIsLegacy;
         public bool DesktopShortcut { get => desktopShortcut; set => Set(ref desktopShortcut, value); }
 
         public string InstallButtonText
@@ -145,7 +152,7 @@ namespace Creaps.Setup.Ui
             }
         }
 
-        public string ExistingText => existing == null ? null : Loc.F("welcome.installed", existing.Version);
+        public string ExistingText => existing == null || string.IsNullOrEmpty(existing.Version) ? null : Loc.F("welcome.installed", existing.Version);
         public bool HasExisting => existing != null;
 
         /// <summary>A conflicting program (e.g. Kopru.exe, the legacy process name of Bridge's predecessor) is running: shown as a warning, never closed.</summary>
@@ -320,9 +327,8 @@ namespace Creaps.Setup.Ui
             try
             {
                 var exe = Path.Combine(installedDir ?? InstallDir, M.Exe);
-                var psi = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) };
-                if (Env.IsSandbox) psi.EnvironmentVariables["CREAPS_DATA_DIR"] = Env.SandboxEnvDataDir;
-                Process.Start(psi)?.Dispose();
+                // As the normal user, not with the installer's administrator rights.
+                UserLaunch.Start(exe, null, Env);
                 Log.Write("ui: opened " + exe);
             }
             catch (Exception e) { Log.Write("ui: open failed: " + e.Message); }

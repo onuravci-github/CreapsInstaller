@@ -4,6 +4,7 @@ window.setup={0} Setup
 window.uninstall=Uninstall {0}
 brand.by=by Creaps
 meta.version=Version {0}
+meta.change=Version {0} → {1}
 meta.windows=Windows 10/11
 meta.noadmin=No admin needed
 

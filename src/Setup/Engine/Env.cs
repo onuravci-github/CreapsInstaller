@@ -26,8 +26,58 @@ namespace Creaps.Setup.Engine
         public string Sandbox { get; }
         public bool IsSandbox => Sandbox != null;
 
-        public Env(string sandbox)
+        /// <summary>
+        /// The signed-in user the app is installed for. Normally this process's own user. When UAC was approved with another
+        /// administrator account, the elevated process runs as that account, so the launcher passes the real user's SID and
+        /// folders (--user-*): that user's registry hive (HKEY_USERS\&lt;SID&gt;) and folders are used for everything per-user.
+        /// </summary>
+        public sealed class UserContext
         {
+            public string Sid, Roaming, Local, Programs, Desktop;
+
+            public static UserContext Current()
+            {
+                using (var id = System.Security.Principal.WindowsIdentity.GetCurrent())
+                    return new UserContext
+                    {
+                        Sid = id.User?.Value,
+                        Roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                        Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        Programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+                        Desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                    };
+            }
+
+            /// <summary>Arguments the non-elevated launcher passes to the elevated copy.</summary>
+            public string[] ToArgs() => new[]
+            {
+                "--user-sid=" + Sid, "--user-roaming=" + Roaming, "--user-local=" + Local, "--user-programs=" + Programs, "--user-desktop=" + Desktop,
+            };
+        }
+
+        public UserContext User { get; }
+
+        /// <summary>The user's registry hive: HKEY_USERS\&lt;SID&gt; when given, otherwise HKCU.</summary>
+        public RegistryKey UserHive { get; }
+
+        public Env(string sandbox, UserContext user = null)
+        {
+            var current = UserContext.Current();
+            User = user ?? current;
+            if (string.IsNullOrEmpty(User.Roaming)) User.Roaming = current.Roaming;
+            if (string.IsNullOrEmpty(User.Local)) User.Local = current.Local;
+            if (string.IsNullOrEmpty(User.Programs)) User.Programs = current.Programs;
+            if (string.IsNullOrEmpty(User.Desktop)) User.Desktop = current.Desktop;
+            UserHive = Registry.CurrentUser;
+            if (user != null && !string.IsNullOrEmpty(user.Sid))
+            {
+                try
+                {
+                    var h = Registry.Users.OpenSubKey(user.Sid, true);
+                    if (h != null) UserHive = h; else Log.Write("env: hive of " + user.Sid + " is not loaded, using HKCU");
+                }
+                catch (Exception e) { Log.Write("env: can't open the hive of " + user.Sid + ": " + e.Message); }
+            }
             Sandbox = string.IsNullOrEmpty(sandbox) ? null : Path.GetFullPath(sandbox).TrimEnd('\\');
             if (!IsSandbox) return;
             Directory.CreateDirectory(Sandbox);
@@ -49,14 +99,39 @@ namespace Creaps.Setup.Engine
             }
         }
 
-        static string Local => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        static string Roaming => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        string Local => User.Local;
+        string Roaming => User.Roaming;
 
+        static string ProgramFiles => Environment.GetEnvironmentVariable("ProgramW6432") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+
+        /// <summary>Machine-wide install (since 0.0.2): C:\Program Files\Creaps\&lt;Name&gt;. Sandbox: &lt;sandbox&gt;\Programs\Creaps\&lt;Name&gt;.</summary>
         public string DefaultInstallDir(string name) =>
-            IsSandbox ? Path.Combine(Sandbox, "Programs", "Creaps", name) : Path.Combine(Local, "Programs", "Creaps", name);
+            IsSandbox ? Path.Combine(Sandbox, "Programs", "Creaps", name) : Path.Combine(ProgramFiles, "Creaps", name);
 
-        public string StartMenuDir => IsSandbox ? Path.Combine(Sandbox, "StartMenu") : Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-        public string DesktopDir => IsSandbox ? Path.Combine(Sandbox, "Desktop") : Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        /// <summary>Start menu and desktop for all users (sandbox: folders inside it).</summary>
+        public string StartMenuDir => IsSandbox ? Path.Combine(Sandbox, "StartMenu") : Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms);
+        public string DesktopDir => IsSandbox ? Path.Combine(Sandbox, "Desktop") : Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
+
+        /// <summary>Where the uninstall entry lives: HKLM (64-bit view) for real installs, HKCU below the sandbox key for tests.</summary>
+        public RegistryKey UninstallHive => IsSandbox ? UserHive : RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+
+        // ---- 0.0.1 installed per user; these are its locations, cleaned up when the app moves to Program Files.
+        public string LegacyInstallDir(string name) =>
+            IsSandbox ? Path.Combine(Sandbox, "User", "Programs", "Creaps", name) : Path.Combine(Local, "Programs", "Creaps", name);
+        public string LegacyStartMenuDir => IsSandbox ? Path.Combine(Sandbox, "User", "StartMenu") : User.Programs;
+        public string LegacyDesktopDir => IsSandbox ? Path.Combine(Sandbox, "User", "Desktop") : User.Desktop;
+        /// <summary>HKCU key of the per-user uninstall entry 0.0.1 wrote.</summary>
+        public string LegacyUninstallKey(string id) => (IsSandbox ? SandboxRegRoot + @"\LegacyUninstall" : UninstallRoot) + "\\" + id;
+
+        /// <summary>True when this process runs with administrator rights.</summary>
+        public static bool IsElevated
+        {
+            get
+            {
+                try { using (var id = System.Security.Principal.WindowsIdentity.GetCurrent()) return new System.Security.Principal.WindowsPrincipal(id).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator); }
+                catch { return false; }
+            }
+        }
         public string TempDir => IsSandbox ? Path.Combine(Sandbox, "Temp") : Path.GetTempPath();
 
         public string UninstallKey(string id) => (IsSandbox ? SandboxRegRoot + @"\Uninstall" : UninstallRoot) + "\\" + id;
@@ -69,6 +144,11 @@ namespace Creaps.Setup.Engine
             {
                 path = Replace(path, "%APPDATA%", Path.Combine(Sandbox, "AppData", "Roaming"));
                 path = Replace(path, "%LOCALAPPDATA%", Path.Combine(Sandbox, "AppData", "Local"));
+            }
+            else
+            {
+                path = Replace(path, "%APPDATA%", User.Roaming);
+                path = Replace(path, "%LOCALAPPDATA%", User.Local);
             }
             return Path.GetFullPath(Environment.ExpandEnvironmentVariables(path));
         }
@@ -107,27 +187,27 @@ namespace Creaps.Setup.Engine
             foreach (var k in new[] { SandboxRegBase, @"Software\Creaps" }) Prune(k, recurse: false);
         }
 
-        static bool Prune(string key, bool recurse = true)
+        bool Prune(string key, bool recurse = true)
         {
             try
             {
-                using (var k = Registry.CurrentUser.OpenSubKey(key))
+                using (var k = UserHive.OpenSubKey(key))
                 {
                     if (k == null) return true;
                     bool empty = k.ValueCount == 0;
                     foreach (var sub in k.GetSubKeyNames()) empty &= recurse && Prune(key + "\\" + sub);
                     if (!empty || k.SubKeyCount > 0 && !recurse) return false;
                 }
-                using (var k = Registry.CurrentUser.OpenSubKey(key)) if (k != null && (k.SubKeyCount > 0 || k.ValueCount > 0)) return false;
-                Registry.CurrentUser.DeleteSubKey(key, false);
+                using (var k = UserHive.OpenSubKey(key)) if (k != null && (k.SubKeyCount > 0 || k.ValueCount > 0)) return false;
+                UserHive.DeleteSubKey(key, false);
                 return true;
             }
             catch { return false; }
         }
 
-        public static void DeleteKeyTree(string subKey)
+        public static void DeleteKeyTree(string subKey, RegistryKey hive = null)
         {
-            try { Registry.CurrentUser.DeleteSubKeyTree(subKey, false); }
+            try { (hive ?? Registry.CurrentUser).DeleteSubKeyTree(subKey, false); }
             catch (Exception e) { Log.Write("registry: could not delete " + subKey + ": " + e.Message); }
         }
     }

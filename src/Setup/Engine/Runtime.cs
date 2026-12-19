@@ -72,7 +72,7 @@ namespace Creaps.Setup.Engine
             Directory.CreateDirectory(tempDir);
             var file = Path.Combine(tempDir, "windowsdesktop-runtime-10-win-x64.exe");
             var req = (HttpWebRequest)WebRequest.Create(DesktopRuntimeUrl);
-            req.UserAgent = "Creaps-Setup/0.0.1";
+            req.UserAgent = "Creaps-Setup/0.0.2";
             req.AllowAutoRedirect = true;
             req.Timeout = 30000;
             req.ReadWriteTimeout = 30000;

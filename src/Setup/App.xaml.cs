@@ -79,9 +79,13 @@ namespace Creaps.Setup
                 ShowStartupError("Creaps Setup", Loc.T("error.nopayload"), null);
                 return -1;
             }
-            var env = new Env(a.Sandbox);
+            var env = new Env(a.Sandbox, a.User);
             Log.Open(Path.Combine(env.TempDir, "Creaps", pkg.Manifest.Name + "-setup.log"));
             Log.Write("start: " + string.Join(" ", a.Raw) + " | " + pkg.Manifest.Id + " " + pkg.Manifest.Version + " | lang " + Loc.Lang);
+
+            // Installing into Program Files and HKLM needs administrator rights: ask once (UAC) and continue elevated.
+            // Sandbox tests never elevate.
+            if (!env.IsSandbox && !Env.IsElevated) return Elevate(a, pkg, exe);
 
             if (a.Uninstall) return StartUninstall(a, pkg, env, exe);
             if (a.Update) return StartUpdate(a, pkg, env, exe);
@@ -89,8 +93,9 @@ namespace Creaps.Setup
             if (a.Silent)
             {
                 var existing = Installer.FindExisting(env, pkg.Manifest);
-                var dir = a.Dir ?? existing?.Dir ?? env.DefaultInstallDir(pkg.Manifest.Name);
-                bool desktop = a.Desktop || (!a.NoDesktop && Installer.DefaultDesktopShortcut(existing));
+                var legacy = existing == null ? Installer.FindLegacy(env, pkg.Manifest) : null;
+                var dir = a.Dir ?? Installer.DefaultDir(env, pkg.Manifest, existing, legacy);
+                bool desktop = a.Desktop || (!a.NoDesktop && Installer.DefaultDesktopShortcut(existing ?? legacy));
                 return RunSilently(() => new Installer(pkg, env).Run(new InstallOptions { Dir = dir, DesktopShortcut = desktop, FailAt = TestFailAt(a) }, (f, t) => { }, CancellationToken.None));
             }
 
@@ -182,13 +187,38 @@ namespace Creaps.Setup
 
         UpdateModel updateModel;
 
+        /// <summary>Starts this exe again with administrator rights (UAC prompt). Declined: exit code 2, nothing changed.</summary>
+        int Elevate(Args a, Package pkg, string exe)
+        {
+            pkg.Dispose();
+            // Tell the elevated copy who the user is: UAC may have been approved with another administrator account.
+            var userArgs = a.User == null ? Env.UserContext.Current().ToArgs() : new string[0];
+            var psi = new ProcessStartInfo(exe, string.Join(" ", a.Raw.Concat(userArgs).Select(Quote)))
+            {
+                UseShellExecute = true, Verb = "runas", WorkingDirectory = Path.GetDirectoryName(exe),
+            };
+            try
+            {
+                Log.Write("start: asking for administrator rights");
+                using (var p = Process.Start(psi))
+                {
+                    if (!a.Silent) return 0;
+                    p.WaitForExit();
+                    return p.ExitCode;
+                }
+            }
+            catch (System.ComponentModel.Win32Exception e) when (e.NativeErrorCode == 1223)
+            {
+                Log.Write("start: the user declined the administrator prompt");
+                return 2;
+            }
+        }
+
         static void RelaunchApp(Manifest m, Env env, string dir)
         {
             try
             {
-                var psi = new ProcessStartInfo(Path.Combine(dir, m.Exe)) { UseShellExecute = false, WorkingDirectory = dir };
-                if (env.IsSandbox) psi.EnvironmentVariables["CREAPS_DATA_DIR"] = env.SandboxEnvDataDir;
-                Process.Start(psi)?.Dispose();
+                UserLaunch.Start(Path.Combine(dir, m.Exe), null, env);   // as the normal user
                 Log.Write("update: relaunched " + m.Exe);
             }
             catch (Exception e) { Log.Write("update: relaunch failed: " + e.Message); }

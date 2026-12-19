@@ -12,9 +12,9 @@ one big Install button, the flame filling up while it installs, and an Open butt
 
 ## Features
 
-- **No admin rights:** installs for the current user to `%LOCALAPPDATA%\Programs\Creaps\<Name>`.
+- **Installs for all users:** asks once for administrator approval (UAC) and installs to `C:\Program Files\Creaps\<Name>` (another folder can be chosen). The app itself always runs as the normal user, also when opened from the installer. An older per-user install (0.0.1, `%LOCALAPPDATA%\Programs\Creaps`) is replaced cleanly; settings and data stay.
 - **Start menu shortcut** (AppUserModelID `Creaps.<Name>`), desktop shortcut (on by default, your choice is kept on updates), "Apps & features" entry.
-- **Own folder picker** in the same design and language when you change the install location; it warns about folders that need admin rights.
+- **Own folder picker** in the same design and language when you change the install location; it warns about folders it can't write to.
 - **Safe updates:** closes the running app (also from the tray), replaces the files and puts the previous version back if anything fails.
 - **Runtime included:** downloads the .NET 10 Desktop Runtime from Microsoft when it is missing (the download's signature is checked).
 - **Updates from GitHub:** the apps check their GitHub Releases (at most once a day, nothing but the request is sent); the installer downloads the new version, checks its SHA-256 and updates in place.
@@ -106,9 +106,9 @@ Tek bir büyük Kur düğmesi var, kurulurken alev dolar, sonunda uygulamayı a�
 
 ### Özellikler
 
-- **Yönetici izni gerekmez:** yalnız o kullanıcıya, `%LOCALAPPDATA%\Programs\Creaps\<Ad>` klasörüne kurar.
+- **Tüm kullanıcılar için kurar:** bir kez yönetici onayı (UAC) ister ve `C:\Program Files\Creaps\<Ad>` klasörüne kurar (başka klasör de seçilebilir). Uygulamanın kendisi, kurulumdan açılsa bile, her zaman normal kullanıcı olarak çalışır. Eski kullanıcıya özel kurulum (0.0.1, `%LOCALAPPDATA%\Programs\Creaps`) temizce kaldırılır; ayarlar ve veriler kalır.
 - **Başlat menüsü kısayolu** (AppUserModelID `Creaps.<Ad>`), masaüstü kısayolu (varsayılan açık, güncellemede senin seçimin korunur) ve "Uygulamalar" listesinde kayıt.
-- **Kendi klasör seçicisi:** kurulum yerini değiştirirken aynı tasarımda ve aynı dilde açılır; yönetici izni isteyen klasörlerde uyarır.
+- **Kendi klasör seçicisi:** kurulum yerini değiştirirken aynı tasarımda ve aynı dilde açılır; yazılamayan klasörlerde uyarır.
 - **Güvenli güncelleme:** açık uygulamayı (tepsidekini de) kapatır, dosyaları değiştirir; bir sorun çıkarsa önceki sürümü geri koyar.
 - **Gereken .NET kendiliğinden gelir:** .NET 10 Desktop Runtime yoksa Microsoft'tan indirip kurar (indirilen dosyanın imzası denetlenir).
 - **GitHub'dan güncelleme:** uygulamalar GitHub sürüm sayfasına bakar (günde en çok bir kez, istekten başka hiçbir şey gönderilmez); kurulum programı yeni sürümü indirir, SHA-256 özetini denetler ve yerinde günceller.

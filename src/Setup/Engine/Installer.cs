@@ -51,7 +51,7 @@ namespace Creaps.Setup.Engine
         {
             try
             {
-                using (var k = Registry.CurrentUser.OpenSubKey(env.UninstallKey(m.Id)))
+                using (var k = env.UninstallHive.OpenSubKey(env.UninstallKey(m.Id)))
                 {
                     var dir = k?.GetValue("InstallLocation") as string;
                     if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return null;
@@ -66,6 +66,68 @@ namespace Creaps.Setup.Engine
             }
             catch { return null; }
         }
+
+        /// <summary>
+        /// A per-user install made by Creaps Installer 0.0.1 (%LOCALAPPDATA%\Programs\Creaps\&lt;Name&gt; + HKCU uninstall entry),
+        /// which the machine-wide install replaces. Null if there is none.
+        /// </summary>
+        public static ExistingInstall FindLegacy(Env env, Manifest m)
+        {
+            try
+            {
+                string dir = null, version = "";
+                using (var k = env.UserHive.OpenSubKey(env.LegacyUninstallKey(m.Id)))
+                    if (k != null) { dir = k.GetValue("InstallLocation") as string; version = k.GetValue("DisplayVersion") as string ?? ""; }
+                if (string.IsNullOrEmpty(dir)) dir = env.LegacyInstallDir(m.Name);
+                bool hasKey = version.Length > 0;
+                if (!Directory.Exists(dir) && !hasKey) return null;
+                var lnk = Path.Combine(env.LegacyDesktopDir, m.Name + ".lnk");
+                return new ExistingInstall { Dir = dir, Version = version, DesktopShortcut = File.Exists(lnk) && PointsInto(lnk, dir) };
+            }
+            catch { return null; }
+        }
+
+        /// <summary>
+        /// Where to install by default: the current install's folder; an old per-user install's folder when the user had
+        /// chosen it (e.g. D:\Program Files\Tidy); otherwise the machine-wide default (also instead of 0.0.1's default
+        /// %LOCALAPPDATA%\Programs\Creaps\&lt;Name&gt;).
+        /// </summary>
+        public static string DefaultDir(Env env, Manifest m, ExistingInstall existing, ExistingInstall legacy)
+        {
+            if (existing != null) return existing.Dir;
+            if (legacy != null && Directory.Exists(legacy.Dir) && !SamePath(legacy.Dir, env.LegacyInstallDir(m.Name))) return legacy.Dir;
+            return env.DefaultInstallDir(m.Name);
+        }
+
+        /// <summary>
+        /// Removes the old per-user install: HKCU uninstall entry and per-user shortcuts, and its folder unless the new
+        /// install went into the same folder. User data is kept.
+        /// </summary>
+        void RemoveLegacy(ExistingInstall legacy, bool sameFolder)
+        {
+            Log.Write("migrate: removing the per-user install in " + legacy.Dir + (sameFolder ? " (same folder: only its entry and shortcuts)" : ""));
+            foreach (var lnk in new[] { Path.Combine(env.LegacyStartMenuDir, M.Name + ".lnk"), Path.Combine(env.LegacyDesktopDir, M.Name + ".lnk") })
+                if (File.Exists(lnk) && PointsInto(lnk, legacy.Dir)) TryDeleteFile(lnk);
+            Env.DeleteKeyTree(env.LegacyUninstallKey(M.Id), env.UserHive);
+            if (sameFolder) return;
+            // Only the app's own folder (…\<Name>) is deleted, whatever the old entry says.
+            if (Directory.Exists(legacy.Dir) && Path.GetFileName(legacy.Dir.TrimEnd('\\')).Equals(M.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                TryDelete(legacy.Dir);
+                if (Directory.Exists(legacy.Dir)) Log.Write("migrate: could not remove all of " + legacy.Dir);
+            }
+            var parent = Path.GetDirectoryName(legacy.Dir.TrimEnd('\\'));
+            CleanLeftovers(parent, M.Name);
+            try
+            {
+                if (Path.GetFileName(parent).Equals("Creaps", StringComparison.OrdinalIgnoreCase) && Directory.Exists(parent) && !Directory.EnumerateFileSystemEntries(parent).Any())
+                    Directory.Delete(parent);
+            }
+            catch { }
+        }
+
+        public static bool SamePath(string a, string b) =>
+            string.Equals(Path.GetFullPath(a).TrimEnd('\\'), Path.GetFullPath(b).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
 
         /// <summary>New install: on. Update: whatever the user had (a desktop shortcut they deleted stays deleted).</summary>
         public static bool DefaultDesktopShortcut(ExistingInstall existing) => existing == null || existing.DesktopShortcut;
@@ -109,11 +171,14 @@ namespace Creaps.Setup.Engine
             }
             Func<double, double> P = f => runtimeShare + f * (1 - runtimeShare);
 
-            // 2. Close the running app
-            if (Directory.Exists(dir))
+            // 2. Close the running app (also a copy running from the old per-user install that this one replaces)
+            var legacy = FindLegacy(env, M);
+            bool legacyHere = legacy != null && SamePath(legacy.Dir, dir);
+            foreach (var d in new[] { dir, legacyHere ? null : legacy?.Dir })
             {
+                if (d == null || !Directory.Exists(d)) continue;
                 report(P(0.01), Loc.F("progress.closing", M.Name));
-                if (!Processes.CloseApp(M, dir, env, ct)) throw new SetupException(Loc.F("error.close", M.Name));
+                if (!Processes.CloseApp(M, d, env, ct)) throw new SetupException(Loc.F("error.close", M.Name));
             }
 
             string token = Guid.NewGuid().ToString("N").Substring(0, 8);
@@ -168,7 +233,7 @@ namespace Creaps.Setup.Engine
 
                 // 5. Register: uninstall entry, shortcuts.
                 report(P(0.94), Loc.T("progress.shortcuts"));
-                regBefore = RegistrySnapshot.Take(env.UninstallKey(M.Id));
+                regBefore = RegistrySnapshot.Take(env.UninstallHive, env.UninstallKey(M.Id));
                 desktopShortcut = o.DesktopShortcut;
                 WriteUninstallEntry(dir);
                 var exe = Path.Combine(dir, M.Exe);
@@ -202,6 +267,11 @@ namespace Creaps.Setup.Engine
             DeleteNowOrAfterExit(backup);
             DeleteNowOrAfterExit(staging);
             RemoveEmptyDirs(dir);
+            if (legacy != null)
+            {
+                try { RemoveLegacy(legacy, legacyHere); }
+                catch (Exception e) { Log.Write("migrate: " + e); }   // the new install is done; leftovers are only logged
+            }
             Log.Write("install: done");
             report(1, Loc.T("progress.finishing"));
         }
@@ -240,7 +310,7 @@ namespace Creaps.Setup.Engine
 
         void WriteUninstallEntry(string dir)
         {
-            using (var k = Registry.CurrentUser.CreateSubKey(env.UninstallKey(M.Id)))
+            using (var k = env.UninstallHive.CreateSubKey(env.UninstallKey(M.Id)))
             {
                 string un = Quote(Path.Combine(dir, SetupExeName)) + " --uninstall" + (env.IsSandbox ? " /sandbox=" + Quote(env.Sandbox) : "");
                 k.SetValue("DisplayName", M.Name);
@@ -356,24 +426,24 @@ namespace Creaps.Setup.Engine
         }
     }
 
-    /// <summary>Values of one HKCU key, so a failed upgrade can put them back.</summary>
+    /// <summary>Values of one registry key, so a failed upgrade can put them back.</summary>
     sealed class RegistrySnapshot
     {
-        string key; List<Tuple<string, object, RegistryValueKind>> values;
+        RegistryKey hive; string key; List<Tuple<string, object, RegistryValueKind>> values;
 
-        public static RegistrySnapshot Take(string key)
+        public static RegistrySnapshot Take(RegistryKey hive, string key)
         {
-            var s = new RegistrySnapshot { key = key };
-            using (var k = Registry.CurrentUser.OpenSubKey(key))
+            var s = new RegistrySnapshot { hive = hive, key = key };
+            using (var k = hive.OpenSubKey(key))
                 if (k != null) s.values = k.GetValueNames().Select(n => Tuple.Create(n, k.GetValue(n, null, RegistryValueOptions.DoNotExpandEnvironmentNames), k.GetValueKind(n))).ToList();
             return s;
         }
 
         public void Restore()
         {
-            Env.DeleteKeyTree(key);
+            Env.DeleteKeyTree(key, hive);
             if (values == null) return;
-            using (var k = Registry.CurrentUser.CreateSubKey(key))
+            using (var k = hive.CreateSubKey(key))
                 foreach (var v in values) k.SetValue(v.Item1, v.Item2, v.Item3);
         }
     }

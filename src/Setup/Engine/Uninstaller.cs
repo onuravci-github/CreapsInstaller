@@ -48,17 +48,17 @@ namespace Creaps.Setup.Engine
             // Registry: Run values, the app's own keys, the uninstall entry.
             report(0.35, Loc.T("progress.remove_registry"));
             if (M.RunValues != null && M.RunValues.Count > 0)
-                using (var run = Registry.CurrentUser.OpenSubKey(env.RunKey, true))
+                using (var run = env.UserHive.OpenSubKey(env.RunKey, true))
                     if (run != null)
                         foreach (var v in M.RunValues)
                             if (run.GetValue(v) != null) { run.DeleteValue(v, false); Log.Write("uninstall: removed Run value " + v); }
             if (M.RegistryValues != null)
                 foreach (var rv in M.RegistryValues)
-                    using (var k = Registry.CurrentUser.OpenSubKey(env.MapUserKey(rv.Key), true))
+                    using (var k = env.UserHive.OpenSubKey(env.MapUserKey(rv.Key), true))
                         if (k != null && k.GetValue(rv.Name) != null) { k.DeleteValue(rv.Name, false); Log.Write("uninstall: removed value " + rv.Key + " | " + rv.Name); }
             if (M.RegistryKeys != null)
-                foreach (var key in M.RegistryKeys) { Env.DeleteKeyTree(env.MapUserKey(key)); Log.Write("uninstall: removed key " + key); }
-            Env.DeleteKeyTree(env.UninstallKey(M.Id));
+                foreach (var key in M.RegistryKeys) { Env.DeleteKeyTree(env.MapUserKey(key), env.UserHive); Log.Write("uninstall: removed key " + key); }
+            Env.DeleteKeyTree(env.UninstallKey(M.Id), env.UninstallHive);
 
             // Files
             report(0.5, Loc.T("progress.remove_files"));
@@ -120,6 +120,7 @@ namespace Creaps.Setup.Engine
             {
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                env.User.Roaming, env.User.Local,
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
                 Environment.GetFolderPath(Environment.SpecialFolder.Desktop),

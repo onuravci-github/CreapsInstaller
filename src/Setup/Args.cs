@@ -18,6 +18,8 @@ namespace Creaps.Setup
     {
         public bool Silent, Uninstall, Update, Relaunch, FromTemp, Desktop, NoDesktop, DeleteData;
         public string Dir, Lang, Sandbox, Repo, Version;
+        /// <summary>The real user (passed by the non-elevated launcher), or null.</summary>
+        public Engine.Env.UserContext User;
         public readonly Dictionary<string, string> All = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public string[] Raw;
 
@@ -42,6 +44,11 @@ namespace Creaps.Setup
                     case "relaunch": a.Relaunch = true; break;
                     case "repo": a.Repo = val; break;
                     case "version": a.Version = val; break;
+                    case "user-sid": (a.User = a.User ?? new Engine.Env.UserContext()).Sid = val; break;
+                    case "user-roaming": (a.User = a.User ?? new Engine.Env.UserContext()).Roaming = val; break;
+                    case "user-local": (a.User = a.User ?? new Engine.Env.UserContext()).Local = val; break;
+                    case "user-programs": (a.User = a.User ?? new Engine.Env.UserContext()).Programs = val; break;
+                    case "user-desktop": (a.User = a.User ?? new Engine.Env.UserContext()).Desktop = val; break;
                     case "from-temp": a.FromTemp = true; break;
                     case "desktop": a.Desktop = true; break;
                     case "nodesktop": a.NoDesktop = true; break;

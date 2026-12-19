@@ -105,9 +105,7 @@ namespace Creaps.Setup.Ui
             try
             {
                 var exe = Path.Combine(dir, pkg.Manifest.Exe);
-                var psi = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = dir };
-                if (env.IsSandbox) psi.EnvironmentVariables["CREAPS_DATA_DIR"] = env.SandboxEnvDataDir;
-                Process.Start(psi)?.Dispose();
+                UserLaunch.Start(exe, null, env);   // as the normal user
                 Log.Write("update: relaunched " + exe);
             }
             catch (Exception e) { Log.Write("update: relaunch failed: " + e.Message); }
