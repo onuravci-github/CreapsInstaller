@@ -1,0 +1,38 @@
+<UserControl x:Class="Creaps.Hub.HubView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:h="clr-namespace:Creaps.Hub">
+    <!-- Card grid (home) + app page. Opening a card: its media area grows into the page's poster frame (shared element). -->
+    <Grid x:Name="Root" ClipToBounds="True">
+        <h:GridView x:Name="Cards" x:FieldModifier="public" RenderTransformOrigin="0.5,0.4"/>
+        <h:PageView x:Name="Page" DataContext="{Binding Selected}" Opacity="0" IsHitTestVisible="False"/>
+        <!-- The moving element -->
+        <Canvas IsHitTestVisible="False">
+            <Grid x:Name="Ghost" Visibility="Collapsed">
+                <Grid.Clip><RectangleGeometry x:Name="GhostClip" RadiusX="14" RadiusY="14"/></Grid.Clip>
+                <Border Background="#171A20"/>
+                <Ellipse x:Name="GhostGlow" Fill="{Binding Selected.GlowBrush}"/>
+                <Image x:Name="GhostIcon" Source="{Binding Selected.Icon}" RenderOptions.BitmapScalingMode="HighQuality" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Image x:Name="GhostPoster" Source="{Binding Selected.Poster}" Visibility="{Binding Selected.HasPoster, Converter={StaticResource BoolToVis}}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+            </Grid>
+        </Canvas>
+        <!-- Lightbox: a screenshot shown large. ←/→ switch, Esc closes. -->
+        <Grid x:Name="Lightbox" Visibility="{Binding LightboxOpen, Converter={StaticResource BoolToVis}}" Background="#E60B0C0F">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="56"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="56"/>
+            </Grid.RowDefinitions>
+            <Button Style="{StaticResource ChromeButton}" Content="&#xE8BB;" FontSize="13" Width="44" Height="40" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,0" Click="LightboxClose"/>
+            <Grid Grid.Row="1" Margin="96,0">
+                <Border x:Name="ShotFrame" CornerRadius="12" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#171A20" BorderBrush="#343844" BorderThickness="1" Padding="10">
+                    <Border.Effect><DropShadowEffect BlurRadius="40" ShadowDepth="10" Direction="270" Opacity="0.6"/></Border.Effect>
+                    <Image Source="{Binding LightboxItem.Full}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" MinWidth="200" MinHeight="120"/>
+                </Border>
+            </Grid>
+            <Button Grid.Row="1" Style="{StaticResource MoreButton}" Content="&#xE76B;" Width="48" Height="48" HorizontalAlignment="Left" Margin="28,0,0,0" Click="LightboxPrev"/>
+            <Button Grid.Row="1" Style="{StaticResource MoreButton}" Content="&#xE76C;" Width="48" Height="48" HorizontalAlignment="Right" Margin="0,0,28,0" Click="LightboxNext"/>
+            <TextBlock Grid.Row="2" Text="{Binding LightboxCounter}" Foreground="{StaticResource Text2}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Grid>
+    </Grid>
+</UserControl>

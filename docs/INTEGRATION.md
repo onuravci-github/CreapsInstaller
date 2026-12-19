@@ -198,6 +198,32 @@ The repo must match the installed manifest's `updateRepo`. Errors appear on the 
   that waits for a silent update) is removed a few seconds after the update ends, and any such leftover is also removed
   by the next install, update or uninstall.
 
+## 7. The Creaps Hub (`catalog.json`)
+
+The Hub lists the apps in `catalog.json` at the root of this repository. It reads the file from GitHub (`main` branch)
+and caches it; a new version takes effect at the Hub's next start. Without a connection the Hub uses its built-in copy,
+which is the file as it was when the Hub was built.
+
+Per app:
+
+| Field | Meaning |
+|---|---|
+| `id` | The uninstall entry name, `Creaps.<Name>` (the manifest's `id`). The Hub reads the installed version and folder from it. |
+| `name`, `repo`, `branch` | The release is the latest one of `repo`; its assets must be `<name>-<version>-Setup.exe` and `.sha256`, as for in-app updates. |
+| `glow` | The card's glow color. |
+| `description`, `about` | Short (card) and long (page) text, `en` and `tr`. |
+| `features` | 4-5 items: a Segoe MDL2 `glyph`, plus `title` and `text` in `en` and `tr`. |
+| `screenshots` | Paths in the repository (usually `docs/...png`) per language, up to 4. They are shown in this order. |
+| `conflicts` | Optional: processes to warn about while they run (Bridge: `Kopru`). |
+| `video` | Optional: a repository path or HTTPS URL of a short MP4. Shows the "Watch video" button on the page. |
+
+Icons and posters are built into the Hub (`src/Hub/Assets/<Name>.png`, `<Name>-poster.jpg`, 960×540). An app added later without them
+shows its glow in their place (and its icon, once one is added).
+
+Release notes: the release body. Lines starting with `- ` become bullet points, `#` headings are skipped, and a `## Türkçe` section is the Turkish text.
+
+The Hub's own update: a release of this repository with the assets `CreapsHub.exe` and `CreapsHub.exe.sha256` (`Package.cmd` puts both in `Dist\`).
+
 ## Notes
 
 - Elevation and the app's own registry entries: setup runs elevated as the same user who approved the UAC prompt, so

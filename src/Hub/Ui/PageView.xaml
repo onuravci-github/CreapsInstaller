@@ -1,0 +1,279 @@
+<UserControl x:Class="Creaps.Hub.PageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:h="clr-namespace:Creaps.Hub">
+    <!--
+      One app's page. Left: back, poster (▶ plays the promo video in place), screenshot strip.
+      Right: identity, description, main action right under it, facts, Features | What's new.
+      Scrolls when taller than the window. The poster frame is where the card's media area grows to.
+    -->
+    <UserControl.Resources>
+        <Style x:Key="Tab" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource Text2}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Background="Transparent" Margin="0,0,24,0">
+                            <ContentPresenter VerticalAlignment="Center" Margin="0,0,0,10"/>
+                            <Border x:Name="line" Height="2" CornerRadius="1" VerticalAlignment="Bottom" Background="{StaticResource Accent}" Opacity="0"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="line" Property="Opacity" Value="1"/>
+                                <Setter Property="Foreground" Value="{StaticResource Text1}"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource Text1}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" CanContentScroll="False">
+        <Grid Margin="32,14,32,28">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="700"/>
+                <ColumnDefinition Width="36"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ===== Left ===== -->
+            <StackPanel x:Name="Left">
+                <Button x:Name="BackButton" HorizontalAlignment="Left" Cursor="Hand" FocusVisualStyle="{x:Null}" Margin="-10,0,0,0">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="bg" CornerRadius="10" Background="Transparent" Padding="10,0,14,0" Height="36">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="&#xE72B;" FontFamily="{StaticResource Glyphs}" FontSize="13" Foreground="{StaticResource Text2}" VerticalAlignment="Center" Margin="0,1,10,0"/>
+                                    <TextBlock Text="{Binding BackText}" Foreground="{StaticResource Text2}" FontSize="14" VerticalAlignment="Center" Margin="0,0,0,1"/>
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Background" Value="#21242C"/></Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+
+                <Grid x:Name="PosterFrame" Width="700" Height="394" Margin="0,12,0,0">
+                    <Grid.OpacityMask>
+                        <VisualBrush Stretch="None" AlignmentX="Left" AlignmentY="Top">
+                            <VisualBrush.Visual>
+                                <Border Width="700" Height="394" Background="Black" CornerRadius="16"/>
+                            </VisualBrush.Visual>
+                        </VisualBrush>
+                    </Grid.OpacityMask>
+                    <!-- No poster built in (an app added to the catalog later): its icon on its glow -->
+                    <Border Background="#171A20"/>
+                    <Ellipse Width="520" Height="380" Fill="{Binding GlowBrush}"/>
+                    <Image Source="{Binding Icon}" Width="190" Height="190" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <Image Source="{Binding Poster}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"
+                           Visibility="{Binding HasPoster, Converter={StaticResource BoolToVis}}"/>
+                    <MediaElement x:Name="Video" LoadedBehavior="Manual" UnloadedBehavior="Stop" Stretch="UniformToFill" Visibility="Collapsed" IsMuted="False"/>
+                    <!-- ▶ Watch video -->
+                    <Button x:Name="PlayButton" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,18,18,0" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                            Visibility="{Binding HasVideo, Converter={StaticResource BoolToVis}}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Grid>
+                                    <Border CornerRadius="20" Background="#000000" Opacity="0.35" Margin="0,3,0,-3">
+                                        <Border.Effect><BlurEffect Radius="10"/></Border.Effect>
+                                    </Border>
+                                    <Border x:Name="bg" CornerRadius="20" Background="#D914161B" BorderBrush="#33FFFFFF" BorderThickness="1" Height="40" Padding="6,0,16,0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Grid Width="28" Height="28">
+                                                <Ellipse Fill="{StaticResource Accent}"/>
+                                                <TextBlock Text="&#xE768;" FontFamily="{StaticResource Glyphs}" FontSize="11" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                                            </Grid>
+                                            <TextBlock Text="{Binding WatchText}" Foreground="White" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,1"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Background" Value="#F014161B"/></Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    <Border CornerRadius="16" BorderBrush="#1AFFFFFF" BorderThickness="1" IsHitTestVisible="False"/>
+                </Grid>
+
+                <!-- Screenshot strip -->
+                <ItemsControl x:Name="Strip" ItemsSource="{Binding Screens}" Margin="0,16,-12,0" Visibility="{Binding HasScreens, Converter={StaticResource BoolToVis}}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Rows="1" Columns="{Binding Screens.Count}"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="thumb" Height="190" Margin="0,0,12,0" CornerRadius="12" Background="#171A20" BorderBrush="{StaticResource Line}" BorderThickness="1" Cursor="Hand">
+                                <Grid>
+                                    <TextBlock Text="&#xE91B;" FontFamily="{StaticResource Glyphs}" FontSize="22" Foreground="#343844" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Image Source="{Binding Thumb}" Stretch="Uniform" Margin="8" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <Trigger SourceName="thumb" Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="thumb" Property="BorderBrush" Value="#4A4F5C"/>
+                                    <Setter TargetName="thumb" Property="Background" Value="#1C1F26"/>
+                                </Trigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- ===== Right ===== -->
+            <StackPanel x:Name="Info" Grid.Column="2" Margin="0,48,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Image Source="{Binding Icon}" Width="72" Height="72" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource Text1}" FontSize="30" FontWeight="Bold"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                            <TextBlock x:Name="PageStatus" Text="{Binding StatusText}" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="330">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource Text2}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding StatusIsError}" Value="True"><Setter Property="Foreground" Value="{StaticResource Error}"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <Border Style="{StaticResource Badge}" Margin="10,1,0,0" Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource BadgeText}" Text="{Binding BadgeText}"/>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding LongDescription}" Foreground="{StaticResource Text2}" FontSize="14" TextWrapping="Wrap" LineHeight="21" Margin="0,16,0,0"/>
+                <!-- A conflicting program is running (Bridge: the old Kopru) -->
+                <Border Margin="0,14,0,0" Background="#1FF5B451" CornerRadius="10" Padding="12,9,14,10" Visibility="{Binding HasWarning, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource Glyphs}" FontSize="13" Foreground="{StaticResource Warn}" Margin="0,2,10,0" VerticalAlignment="Top"/>
+                        <TextBlock Grid.Column="1" Text="{Binding Warning}" Foreground="#F5C77E" FontSize="12.5" TextWrapping="Wrap" LineHeight="18"/>
+                    </Grid>
+                </Border>
+
+                <!-- Main action right under the description, or the installation in progress -->
+                <StackPanel Orientation="Horizontal" Margin="0,20,0,0" Visibility="{Binding IsInstalling, Converter={x:Static h:NotVis.I}}">
+                    <Button Style="{StaticResource Primary}" Height="44" Tag="22" FontSize="14.5" Padding="30,0" MinWidth="168" Content="{Binding ActionText}" Command="{Binding ActionCommand}"
+                            Visibility="{Binding ActionIsPrimary, Converter={StaticResource BoolToVis}}"/>
+                    <Button Style="{StaticResource Secondary}" Height="44" Tag="22" FontSize="14.5" Padding="30,0" MinWidth="168" Content="{Binding ActionText}" Command="{Binding ActionCommand}"
+                            Visibility="{Binding ActionIsPrimary, Converter={x:Static h:NotVis.I}}"/>
+                    <Button Width="44" Height="44" Margin="8,0,0,0" Cursor="Hand" FocusVisualStyle="{x:Null}" Content="&#xE712;" FontFamily="{StaticResource Glyphs}" FontSize="13" Foreground="{StaticResource Text2}"
+                            Command="{Binding MoreCommand}" CommandParameter="{Binding RelativeSource={RelativeSource Self}}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="bg" CornerRadius="22" Background="Transparent" BorderBrush="#2A2E38" BorderThickness="1">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" Margin="0,1,0,0"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Background" Value="#2A2E38"/></Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
+                <Grid Margin="0,20,0,0" Visibility="{Binding IsInstalling, Converter={StaticResource BoolToVis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="32" Height="44" VerticalAlignment="Center">
+                        <h:FlameView Level="{Binding Progress}" Fill="{StaticResource Accent}" EmptyBrush="Transparent" Opacity="0.6">
+                            <h:FlameView.Effect><BlurEffect Radius="12"/></h:FlameView.Effect>
+                        </h:FlameView>
+                        <h:FlameView Level="{Binding Progress}" Fill="{StaticResource Accent}" EmptyBrush="#2A2E38"/>
+                    </Grid>
+                    <StackPanel Grid.Column="1" Margin="14,0,16,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource Text1}" FontSize="13.5" FontWeight="SemiBold"/>
+                        <Grid Height="4" Margin="0,9,0,0">
+                            <Border CornerRadius="2" Background="{StaticResource Track}"/>
+                            <Border CornerRadius="2" Background="{StaticResource Accent}" HorizontalAlignment="Left"
+                                    Width="{Binding Progress, Converter={x:Static h:Scale.I}, ConverterParameter=250}"/>
+                        </Grid>
+                    </StackPanel>
+                    <Button Grid.Column="2" Style="{StaticResource Secondary}" Height="44" Tag="22" FontSize="14.5" Padding="26,0" Content="{Binding CancelText}" Command="{Binding CancelCommand}"
+                            Visibility="{Binding CanCancel, Converter={StaticResource BoolToVis}}"/>
+                </Grid>
+
+                <!-- Facts in one row -->
+                <Border Margin="0,22,0,0" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="16,11,16,12">
+                    <UniformGrid Columns="3">
+                        <StackPanel>
+                            <TextBlock Text="{Binding T_Version}" Foreground="{StaticResource Text3}" FontSize="11.5"/>
+                            <TextBlock Text="{Binding VersionLine}" Foreground="{StaticResource Text1}" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{Binding T_Size}" Foreground="{StaticResource Text3}" FontSize="11.5"/>
+                            <TextBlock Text="{Binding SizeText}" Foreground="{StaticResource Text1}" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{Binding T_Requires}" Foreground="{StaticResource Text3}" FontSize="11.5"/>
+                            <TextBlock Text="{Binding RequiresText}" Foreground="{StaticResource Text1}" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </UniformGrid>
+                </Border>
+
+                <!-- Features | What's new -->
+                <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+                    <RadioButton x:Name="TabFeatures" Style="{StaticResource Tab}" GroupName="pageTab" Content="{Binding FeaturesText}"
+                                 IsChecked="{Binding DataContext.WhatsNewTab, RelativeSource={RelativeSource AncestorType=h:HubView}, Converter={x:Static h:NotBool.I}}"/>
+                    <RadioButton x:Name="TabNews" Style="{StaticResource Tab}" GroupName="pageTab" Content="{Binding WhatsNewText}"
+                                 IsChecked="{Binding DataContext.WhatsNewTab, RelativeSource={RelativeSource AncestorType=h:HubView}}"/>
+                </StackPanel>
+                <Rectangle Height="1" Fill="{StaticResource Line}"/>
+                <Grid Margin="0,6,0,0">
+                    <ItemsControl ItemsSource="{Binding Features}"
+                                  Visibility="{Binding DataContext.WhatsNewTab, RelativeSource={RelativeSource AncestorType=h:HubView}, Converter={x:Static h:NotVis.I}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,14,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="34" Height="34" CornerRadius="10" Background="{StaticResource Tint}" VerticalAlignment="Top">
+                                        <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource Glyphs}" FontSize="15" Foreground="{StaticResource TintText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" Foreground="{StaticResource Text1}" FontSize="13.5" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Text}" Foreground="{StaticResource Text2}" FontSize="12.5" TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Visibility="{Binding DataContext.WhatsNewTab, RelativeSource={RelativeSource AncestorType=h:HubView}, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding WhatsNewTitle}" Foreground="{StaticResource Text1}" FontSize="14" FontWeight="SemiBold" Margin="0,12,0,4"/>
+                        <ItemsControl ItemsSource="{Binding Notes}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="18"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Ellipse Width="5" Height="5" Fill="{StaticResource Accent}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="2,1,0,0"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding}" Foreground="{StaticResource Text2}" FontSize="13.5" TextWrapping="Wrap"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

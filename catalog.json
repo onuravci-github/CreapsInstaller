@@ -1,0 +1,611 @@
+{
+  "schema": 1,
+  "hub": {
+    "repo": "onuravci-github/CreapsInstaller"
+  },
+  "requires": {
+    "en": "Windows 10/11, 64-bit",
+    "tr": "Windows 10/11, 64 bit"
+  },
+  "apps": [
+    {
+      "id": "Creaps.Painter",
+      "name": "Painter",
+      "repo": "onuravci-github/Painter",
+      "branch": "main",
+      "glow": "#C653D9",
+      "description": {
+        "en": "A fast, friendly image editor with local AI tools.",
+        "tr": "Yerel yapay zekâ araçlarıyla hızlı ve kolay bir resim düzenleyici."
+      },
+      "about": {
+        "en": "Draw and paint with layers, edit photos, add text and shapes, build collages and play with simple 3D objects. Local AI selects an object with one click or removes a background, without sending anything to the internet.",
+        "tr": "Katmanlarla çiz ve boya, fotoğraf düzenle, yazı ve şekil ekle, kolaj yap, basit 3B nesnelerle oyna. Yerel yapay zekâ tek tıkla nesne seçer ya da arka planı kaldırır; hiçbir şey internete gönderilmez."
+      },
+      "features": [
+        {
+          "glyph": "\uE70F",
+          "en": {
+            "title": "Paint with layers",
+            "text": "Brushes, fill, layers and opacity."
+          },
+          "tr": {
+            "title": "Katmanlarla boya",
+            "text": "Fırçalar, doldurma, katmanlar, opaklık."
+          }
+        },
+        {
+          "glyph": "\uE8B3",
+          "en": {
+            "title": "Magic select (AI)",
+            "text": "Click an object to select it."
+          },
+          "tr": {
+            "title": "Sihirli seçim (YZ)",
+            "text": "Nesneye tıkla, seçilsin."
+          }
+        },
+        {
+          "glyph": "\uE91B",
+          "en": {
+            "title": "Remove background",
+            "text": "One click, soft edges, undoable."
+          },
+          "tr": {
+            "title": "Arka planı kaldır",
+            "text": "Tek tık, yumuşak kenarlar, geri alınabilir."
+          }
+        },
+        {
+          "glyph": "\uE80A",
+          "en": {
+            "title": "Collages",
+            "text": "Ready layouts; drop photos into the cells."
+          },
+          "tr": {
+            "title": "Kolaj",
+            "text": "Hazır düzenler; fotoğrafları hücrelere bırak."
+          }
+        },
+        {
+          "glyph": "\uE740",
+          "en": {
+            "title": "Batch resize",
+            "text": "Right-click pictures in Explorer."
+          },
+          "tr": {
+            "title": "Toplu boyutlandır",
+            "text": "Gezgin'de resimlere sağ tıkla."
+          }
+        }
+      ],
+      "screenshots": {
+        "en": [
+          "docs/painter-en.png",
+          "docs/collage-en.png",
+          "docs/remove-bg-en.png"
+        ],
+        "tr": [
+          "docs/painter-tr.png",
+          "docs/collage-tr.png",
+          "docs/remove-bg-tr.png"
+        ]
+      }
+    },
+    {
+      "id": "Creaps.Cutline",
+      "name": "Cutline",
+      "repo": "onuravci-github/Cutline",
+      "branch": "main",
+      "glow": "#5B7CF5",
+      "description": {
+        "en": "A fast, timeline-based video editor.",
+        "tr": "Zaman çizelgeli, hızlı bir video düzenleyici."
+      },
+      "about": {
+        "en": "Cut, arrange and export videos on a clear timeline with transitions, titles and music. It comes with cutline-cli, so you or an AI agent can build and export the same projects without opening the window.",
+        "tr": "Videoları anlaşılır bir zaman çizelgesinde kes, düzenle ve dışa aktar; geçişler, yazılar ve müzik ekle. Yanında cutline-cli gelir: sen ya da bir yapay zekâ ajanı aynı projeleri pencereyi açmadan kurup dışa aktarabilirsiniz."
+      },
+      "features": [
+        {
+          "glyph": "\uE8C6",
+          "en": {
+            "title": "Timeline editing",
+            "text": "Split, trim, reorder, speed and freeze frames."
+          },
+          "tr": {
+            "title": "Zaman çizelgesi",
+            "text": "Böl, kırp, sırala; hız ve dondurulmuş kare."
+          }
+        },
+        {
+          "glyph": "\uE81E",
+          "en": {
+            "title": "Layers on any track",
+            "text": "Titles, images, shapes and picture-in-picture."
+          },
+          "tr": {
+            "title": "Sınırsız katman",
+            "text": "Yazılar, resimler, şekiller, resim içinde resim."
+          }
+        },
+        {
+          "glyph": "\uE790",
+          "en": {
+            "title": "Looks and transitions",
+            "text": "Color, LUTs, fades, zooms and more."
+          },
+          "tr": {
+            "title": "Görünüm ve geçişler",
+            "text": "Renk, LUT, solma, yakınlaştırma ve fazlası."
+          }
+        },
+        {
+          "glyph": "\uE8D6",
+          "en": {
+            "title": "Audio",
+            "text": "Music, ducking under speech, noise reduction."
+          },
+          "tr": {
+            "title": "Ses",
+            "text": "Müzik, konuşmada otomatik kısma, gürültü azaltma."
+          }
+        },
+        {
+          "glyph": "\uE756",
+          "en": {
+            "title": "cutline-cli",
+            "text": "Edit and export from a script or an AI agent."
+          },
+          "tr": {
+            "title": "cutline-cli",
+            "text": "Betikle ya da bir yapay zekâ ajanıyla düzenle."
+          }
+        }
+      ],
+      "screenshots": {
+        "en": [
+          "docs/main-en.png",
+          "docs/export-en.png",
+          "docs/titles-en.png"
+        ],
+        "tr": [
+          "docs/main-tr.png",
+          "docs/export-tr.png",
+          "docs/titles-en.png"
+        ]
+      }
+    },
+    {
+      "id": "Creaps.Capture",
+      "name": "Capture",
+      "repo": "onuravci-github/Capture",
+      "branch": "main",
+      "glow": "#F0405A",
+      "description": {
+        "en": "Record your screen and take screenshots from the tray.",
+        "tr": "Ekranını kaydet, tepsiden ekran görüntüsü al."
+      },
+      "about": {
+        "en": "Waits in the tray and records the screen, a window, an area or just audio with one shortcut. A small editor opens afterwards to trim the clip; recording runs on the graphics card, so even 1440p at 60 fps stays smooth.",
+        "tr": "Tepside bekler; tek kısayolla ekranı, bir pencereyi, bir alanı ya da yalnız sesi kaydeder. Sonra küçük bir düzenleyici açılır, klibi kırpıp kaydedersin. Kayıt ekran kartında yapılır, 1440p 60 fps bile akıcıdır."
+      },
+      "features": [
+        {
+          "glyph": "\uE7F4",
+          "en": {
+            "title": "Screen, window or area",
+            "text": "Or just the audio."
+          },
+          "tr": {
+            "title": "Ekran, pencere ya da alan",
+            "text": "Ya da yalnız ses."
+          }
+        },
+        {
+          "glyph": "\uE720",
+          "en": {
+            "title": "Microphone and system audio",
+            "text": "Recorded together, in sync."
+          },
+          "tr": {
+            "title": "Mikrofon ve sistem sesi",
+            "text": "Birlikte ve eşzamanlı kaydedilir."
+          }
+        },
+        {
+          "glyph": "\uE945",
+          "en": {
+            "title": "Hardware encoding",
+            "text": "NVIDIA, AMD or Intel, found automatically."
+          },
+          "tr": {
+            "title": "Donanımla kodlama",
+            "text": "NVIDIA, AMD ya da Intel, kendiliğinden bulunur."
+          }
+        },
+        {
+          "glyph": "\uE8C6",
+          "en": {
+            "title": "Trim and save",
+            "text": "MP4, MKV, WebM, MOV or GIF."
+          },
+          "tr": {
+            "title": "Kırp ve kaydet",
+            "text": "MP4, MKV, WebM, MOV ya da GIF."
+          }
+        },
+        {
+          "glyph": "\uE722",
+          "en": {
+            "title": "Screenshots",
+            "text": "Select an area, draw on it, copy."
+          },
+          "tr": {
+            "title": "Ekran görüntüsü",
+            "text": "Alanı seç, üstüne çiz, kopyala."
+          }
+        }
+      ],
+      "screenshots": {
+        "en": [
+          "docs/main-en.png",
+          "docs/review-en.png",
+          "docs/screenshot-editor-en.png"
+        ],
+        "tr": [
+          "docs/main-tr.png",
+          "docs/review-tr.png",
+          "docs/screenshot-editor-tr.png"
+        ]
+      }
+    },
+    {
+      "id": "Creaps.Alchemy",
+      "name": "Alchemy",
+      "repo": "onuravci-github/Alchemy",
+      "branch": "main",
+      "glow": "#7A5CFF",
+      "description": {
+        "en": "Convert video, audio, images, PDFs and documents.",
+        "tr": "Video, ses, resim, PDF ve belgeleri dönüştür."
+      },
+      "about": {
+        "en": "Drop in videos, music, images, PDFs or Office documents, one file or whole folders, pick a target format and everything converts at once. Also from the right-click menu in Explorer.",
+        "tr": "Video, müzik, resim, PDF ya da Office belgelerini bırak, tek dosya ya da koca klasörler; hedef biçimi seç, hepsi birden dönüşsün. Gezgin'deki sağ tık menüsünden de çalışır."
+      },
+      "features": [
+        {
+          "glyph": "\uE714",
+          "en": {
+            "title": "Video and audio",
+            "text": "MP4, MKV, GIF, MP3, FLAC and more."
+          },
+          "tr": {
+            "title": "Video ve ses",
+            "text": "MP4, MKV, GIF, MP3, FLAC ve fazlası."
+          }
+        },
+        {
+          "glyph": "\uE91B",
+          "en": {
+            "title": "Images",
+            "text": "PNG, JPG, WEBP, AVIF; reads HEIC and PSD."
+          },
+          "tr": {
+            "title": "Resimler",
+            "text": "PNG, JPG, WEBP, AVIF; HEIC ve PSD de okur."
+          }
+        },
+        {
+          "glyph": "\uE8A5",
+          "en": {
+            "title": "PDF and Office",
+            "text": "Pages to images, Word to PDF, merge."
+          },
+          "tr": {
+            "title": "PDF ve Office",
+            "text": "Sayfaları resme, Word'ü PDF'e çevir, birleştir."
+          }
+        },
+        {
+          "glyph": "\uE8F1",
+          "en": {
+            "title": "Whole folders",
+            "text": "Drop a folder; jobs run side by side."
+          },
+          "tr": {
+            "title": "Koca klasörler",
+            "text": "Klasörü bırak; işler aynı anda çalışır."
+          }
+        },
+        {
+          "glyph": "\uE8E5",
+          "en": {
+            "title": "Right-click menu",
+            "text": "Convert straight from Explorer."
+          },
+          "tr": {
+            "title": "Sağ tık menüsü",
+            "text": "Doğrudan Gezgin'den dönüştür."
+          }
+        }
+      ],
+      "screenshots": {
+        "en": [
+          "docs/main-en.png",
+          "docs/quick-en.png",
+          "docs/notice-en.png"
+        ],
+        "tr": [
+          "docs/main-tr.png",
+          "docs/quick-tr.png",
+          "docs/notice-tr.png"
+        ]
+      }
+    },
+    {
+      "id": "Creaps.Scrapbook",
+      "name": "Scrapbook",
+      "repo": "onuravci-github/Scrapbook",
+      "branch": "main",
+      "glow": "#F08064",
+      "description": {
+        "en": "An infinite-canvas notebook for notes, photos and reminders.",
+        "tr": "Not, fotoğraf ve hatırlatıcılar için sonsuz bir defter."
+      },
+      "about": {
+        "en": "Pin notes, lists, photos, voice recordings, links, files and drawings anywhere on a page, keep a daily diary and get reminders from the tray. Everything stays on your PC, in a single folder you own.",
+        "tr": "Notları, listeleri, fotoğrafları, ses kayıtlarını, bağlantıları, dosyaları ve çizimleri sayfanın istediğin yerine koy, günlük tut, hatırlatıcılar tepsiden çalsın. Her şey senin bilgisayarında, tek bir klasörde durur."
+      },
+      "features": [
+        {
+          "glyph": "\uE70F",
+          "en": {
+            "title": "Infinite canvas",
+            "text": "Notes, photos, voice, links and drawings."
+          },
+          "tr": {
+            "title": "Sonsuz tuval",
+            "text": "Not, fotoğraf, ses, bağlantı ve çizim."
+          }
+        },
+        {
+          "glyph": "\uE787",
+          "en": {
+            "title": "Daily diary",
+            "text": "A calendar and a mood for every day."
+          },
+          "tr": {
+            "title": "Günlük",
+            "text": "Takvim ve her güne bir ruh hâli."
+          }
+        },
+        {
+          "glyph": "\uE823",
+          "en": {
+            "title": "Reminders",
+            "text": "They ring from the tray."
+          },
+          "tr": {
+            "title": "Hatırlatıcılar",
+            "text": "Tepsiden çalar, pencere kapalıyken bile."
+          }
+        },
+        {
+          "glyph": "\uE721",
+          "en": {
+            "title": "Search everything",
+            "text": "Starred, recently changed, trash."
+          },
+          "tr": {
+            "title": "Her şeyde ara",
+            "text": "Yıldızlılar, son değişenler, çöp kutusu."
+          }
+        },
+        {
+          "glyph": "\uE790",
+          "en": {
+            "title": "Themes",
+            "text": "Notebook themes, papers and backgrounds."
+          },
+          "tr": {
+            "title": "Temalar",
+            "text": "Defter temaları, kâğıtlar ve arka planlar."
+          }
+        }
+      ],
+      "screenshots": {
+        "en": [
+          "docs/en-board.png",
+          "docs/en-look.png",
+          "docs/en-update.png"
+        ],
+        "tr": [
+          "docs/tr-board.png",
+          "docs/tr-look.png",
+          "docs/tr-update.png"
+        ]
+      }
+    },
+    {
+      "id": "Creaps.Tidy",
+      "name": "Tidy",
+      "repo": "onuravci-github/Tidy",
+      "branch": "main",
+      "glow": "#F59A3C",
+      "description": {
+        "en": "See what fills your disks, find any file, clean up safely.",
+        "tr": "Diskini ne dolduruyor gör, her dosyayı bul, güvenle temizle."
+      },
+      "about": {
+        "en": "A disk map shows what fills your drives, a search box finds any file in an instant (Alt+S from anywhere), and careful maintenance tools clean up your PC. They always ask first and can undo what they change.",
+        "tr": "Disk haritası sürücülerini neyin doldurduğunu gösterir, arama kutusu her dosyayı anında bulur (her yerden Alt+S), dikkatli bakım araçları bilgisayarını temizler. Her zaman önce sorar, yaptığını geri alabilir."
+      },
+      "features": [
+        {
+          "glyph": "\uE8B7",
+          "en": {
+            "title": "Disk map",
+            "text": "See which folders fill each disk."
+          },
+          "tr": {
+            "title": "Disk haritası",
+            "text": "Her diski hangi klasörlerin doldurduğunu gör."
+          }
+        },
+        {
+          "glyph": "\uE721",
+          "en": {
+            "title": "Instant search",
+            "text": "Every file on every disk, as you type."
+          },
+          "tr": {
+            "title": "Anında arama",
+            "text": "Yazarken bütün disklerdeki her dosya."
+          }
+        },
+        {
+          "glyph": "\uE765",
+          "en": {
+            "title": "Quick search (Alt+S)",
+            "text": "From anywhere; it also launches apps."
+          },
+          "tr": {
+            "title": "Hızlı arama (Alt+S)",
+            "text": "Her yerden açılır, uygulamaları da başlatır."
+          }
+        },
+        {
+          "glyph": "\uE74D",
+          "en": {
+            "title": "Careful cleanup",
+            "text": "Only safe categories, always asks first."
+          },
+          "tr": {
+            "title": "Dikkatli temizlik",
+            "text": "Yalnız güvenli kategoriler, her zaman önce sorar."
+          }
+        },
+        {
+          "glyph": "\uE7A7",
+          "en": {
+            "title": "Everything can be undone",
+            "text": "Each change is recorded in History."
+          },
+          "tr": {
+            "title": "Her şey geri alınabilir",
+            "text": "Her değişiklik Geçmiş'e yazılır."
+          }
+        }
+      ],
+      "screenshots": {
+        "en": [
+          "docs/en-1-home.png",
+          "docs/en-2-disk-map.png",
+          "docs/en-3-search.png",
+          "docs/en-5-cleanup.png"
+        ],
+        "tr": [
+          "docs/tr-1-home.png",
+          "docs/tr-2-disk-map.png",
+          "docs/tr-3-search.png",
+          "docs/tr-4-cleanup.png"
+        ]
+      }
+    },
+    {
+      "id": "Creaps.Bridge",
+      "name": "Bridge",
+      "repo": "onuravci-github/Bridge",
+      "branch": "main",
+      "glow": "#4F86F7",
+      "description": {
+        "en": "Use your other Windows PC as if you were sitting at it.",
+        "tr": "Diğer Windows bilgisayarını başındaymış gibi kullan."
+      },
+      "about": {
+        "en": "See and use your other Windows PC's screen, hear its sound, play with your gamepad on it, send files and share copy-paste. At home over your own network, away from home through Tailscale.",
+        "tr": "Diğer Windows bilgisayarının ekranını gör ve kullan, sesini duy, oyun kumandanla oyna, dosya gönder, kopyala-yapıştırı paylaş. Evde kendi ağın üzerinden, dışarıdayken Tailscale ile çalışır."
+      },
+      "features": [
+        {
+          "glyph": "\uE7F4",
+          "en": {
+            "title": "One-click connection",
+            "text": "Full screen or in a resizable window."
+          },
+          "tr": {
+            "title": "Tek tıkla bağlan",
+            "text": "Tam ekran ya da boyutlanabilir pencerede."
+          }
+        },
+        {
+          "glyph": "\uE7FC",
+          "en": {
+            "title": "Gamepad",
+            "text": "Your controller works on the other PC."
+          },
+          "tr": {
+            "title": "Oyun kumandası",
+            "text": "Kumandan diğer bilgisayarda çalışır."
+          }
+        },
+        {
+          "glyph": "\uE8D6",
+          "en": {
+            "title": "Sound",
+            "text": "On your side only, or on both PCs."
+          },
+          "tr": {
+            "title": "Ses",
+            "text": "Yalnız sende ya da iki bilgisayarda."
+          }
+        },
+        {
+          "glyph": "\uE8C8",
+          "en": {
+            "title": "Files and copy-paste",
+            "text": "Drag files over, share the clipboard."
+          },
+          "tr": {
+            "title": "Dosya ve kopyala-yapıştır",
+            "text": "Dosyaları sürükle, panoyu paylaş."
+          }
+        },
+        {
+          "glyph": "\uE72E",
+          "en": {
+            "title": "Password lock",
+            "text": "Only your own computers can connect."
+          },
+          "tr": {
+            "title": "Şifre kilidi",
+            "text": "Yalnız senin bilgisayarların bağlanır."
+          }
+        }
+      ],
+      "screenshots": {
+        "en": [
+          "docs/main-en.png",
+          "docs/add-en.png",
+          "docs/notifications-en.png"
+        ],
+        "tr": [
+          "docs/main-tr.png",
+          "docs/add-tr.png",
+          "docs/notifications-tr.png"
+        ]
+      },
+      "conflicts": [
+        {
+          "process": "Kopru",
+          "message": {
+            "en": "Kopru is running. Bridge replaces it and uses the same streaming service: close Kopru before you start Bridge. Your Kopru settings carry over.",
+            "tr": "Köprü açık. Bridge onun yerini alır ve aynı yayın hizmetini kullanır: Bridge'i açmadan önce Köprü'yü kapat. Köprü ayarların Bridge'e geçer."
+          }
+        }
+      ]
+    }
+  ]
+}

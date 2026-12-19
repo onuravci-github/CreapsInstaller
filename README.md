@@ -34,6 +34,23 @@ Requirements: Windows 10 or 11, 64-bit. The installer runs on .NET Framework 4.8
 
 To uninstall, use **Settings → Apps** (or "Add or remove programs").
 
+## Creaps Hub
+
+`CreapsHub.exe` installs, updates, opens and removes all Creaps apps from one window. It is one portable file: download it from this repository's
+latest release and run it. No installation is needed.
+
+![Creaps Hub](docs/hub-en.png)
+
+- **Apps:** every app as a card, showing its installed version and the latest release. **Install all** and **Update all** download every setup,
+  check each one's SHA-256, then install them all after a single administrator prompt.
+- **App page:** click a card. It shows the poster, the app's screenshots (click one to enlarge it; ←/→ to browse, Esc to close),
+  its features and the release notes ("What's new"). The ⋯ menu has the install folder, repair and uninstall.
+- **Where the data comes from:** the list of apps is `catalog.json` in this repository (the Hub has a copy built in for when it is offline).
+  Versions and release notes come from each app's GitHub releases, and screenshots from each app's `docs/` folder (cached).
+  The Hub reads what is installed from the apps' uninstall entries.
+- **Updates itself:** when this repository has a newer release with `CreapsHub.exe`, the title bar offers it.
+- The Hub sends nothing but its requests to GitHub. Its log and cache are in `%LOCALAPPDATA%\Creaps\Hub`.
+
 ## For app developers
 
 `creaps-pack` turns an app's publish folder and a `manifest.json` into the setup:
@@ -127,6 +144,23 @@ Kurulum dosyaları imzalı değil; Windows SmartScreen "Windows bilgisayarınız
 Gereksinim: Windows 10 veya 11, 64 bit. Kurulum programı Windows 10 (1903 ve sonrası) ve 11'de hazır gelen .NET Framework 4.8 ile çalışır.
 
 Kaldırmak için **Ayarlar → Uygulamalar**'ı kullan.
+
+### Creaps Hub
+
+`CreapsHub.exe` bütün Creaps uygulamalarını tek pencereden kurar, günceller, açar ve kaldırır. Tek bir dosyadır, kurulum gerektirmez:
+bu deponun son sürümünden indirip çalıştır.
+
+![Creaps Hub](docs/hub-tr.png)
+
+- **Uygulamalar:** her uygulama bir kart; kurulu sürüm ve en yeni sürüm görünür. **Tümünü kur** ve **Tümünü güncelle** kurulum dosyalarını indirir,
+  her birinin SHA-256 değerini denetler, sonra tek bir yönetici izniyle hepsini sırayla kurar.
+- **Uygulama sayfası:** karta tıkla. Poster, uygulamanın ekran görüntüleri (büyütmek için tıkla; ←/→ ile gez, Esc ile kapat), özellikler
+  ve sürüm notları ("Yenilikler") görünür. ⋯ menüsünde kurulum klasörü, onarma ve kaldırma var.
+- **Bilgiler nereden gelir:** uygulama listesi bu depodaki `catalog.json` (çevrimdışıyken Hub'ın içindeki kopya kullanılır).
+  Sürümler ve notlar her uygulamanın GitHub sürümlerinden, ekran görüntüleri her uygulamanın `docs/` klasöründen gelir (önbelleğe alınır).
+  Neyin kurulu olduğunu uygulamaların kaldırma kayıtlarından okur.
+- **Kendini günceller:** bu depoda `CreapsHub.exe` içeren daha yeni bir sürüm varsa başlık çubuğunda görünür.
+- Hub GitHub'a isteklerinden başka bir şey göndermez. Günlüğü ve önbelleği `%LOCALAPPDATA%\Creaps\Hub` içindedir.
 
 ### Uygulama geliştirenler için
 

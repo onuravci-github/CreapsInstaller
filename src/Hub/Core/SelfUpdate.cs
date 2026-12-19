@@ -1,0 +1,76 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using Creaps.Updates;
+
+namespace Creaps.Hub
+{
+    /// <summary>
+    /// The Hub updates itself from the latest release of its own repository: assets CreapsHub.exe and CreapsHub.exe.sha256.
+    /// The running exe is renamed to .old (allowed while it runs), the new one takes its place and starts; .old is removed
+    /// at the next start.
+    /// </summary>
+    public static class SelfUpdate
+    {
+        public sealed class Found { public string Version, Url, ShaUrl; }
+
+        public static Found Check(string repo)
+        {
+            var json = Net.Get(UpdateCheck.ApiBase.TrimEnd('/') + "/repos/" + repo + "/releases/latest", out int status);
+            if (json == null) return null;
+            try
+            {
+                var rel = UpdateCheck.ParseJson(json) as Dictionary<string, object>;
+                var tag = rel?["tag_name"] as string;
+                if (tag == null || (rel.TryGetValue("draft", out var d) && d is bool db && db)) return null;
+                var f = new Found { Version = tag.TrimStart('v', 'V') };
+                if (UpdateCheck.CompareVersions(f.Version, HubInfo.Version) <= 0) return null;
+                if (rel.TryGetValue("assets", out var ao) && ao is List<object> assets)
+                    foreach (var o in assets)
+                        if (o is Dictionary<string, object> a && a.TryGetValue("name", out var n))
+                        {
+                            if ("CreapsHub.exe".Equals(n as string, StringComparison.OrdinalIgnoreCase)) f.Url = a["browser_download_url"] as string;
+                            if ("CreapsHub.exe.sha256".Equals(n as string, StringComparison.OrdinalIgnoreCase)) f.ShaUrl = a["browser_download_url"] as string;
+                        }
+                if (f.Url == null || f.ShaUrl == null || !UpdateCheck.BelongsToRepo(f.Url, repo) || !UpdateCheck.BelongsToRepo(f.ShaUrl, repo)) return null;
+                Log.Write("hub: update " + f.Version + " available");
+                return f;
+            }
+            catch (Exception e) { Log.Write("hub: release check: " + e.Message); return null; }
+        }
+
+        /// <summary>Downloads, verifies and swaps the exe, then starts the new one. False when it couldn't.</summary>
+        public static bool Apply(Found f)
+        {
+            string exe = Paths.Exe, next = exe + ".new", sha = exe + ".sha256.tmp";
+            try
+            {
+                UpdateCheck.Download(f.ShaUrl, sha, Net.UserAgent, null, () => false);
+                UpdateCheck.Download(f.Url, next, Net.UserAgent, null, () => false);
+                var expected = UpdateCheck.ExpectedHash(File.ReadAllText(sha), "CreapsHub.exe");
+                if (expected == null || expected != UpdateCheck.HexSha256(next)) throw new InvalidDataException("SHA-256 mismatch");
+                string old = exe + ".old";
+                if (File.Exists(old)) File.Delete(old);
+                File.Move(exe, old);
+                File.Move(next, exe);
+                Process.Start(new ProcessStartInfo(exe, "--updated") { UseShellExecute = true });
+                Log.Write("hub: updated to " + f.Version);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Log.Write("hub: update failed: " + e);
+                try { if (!File.Exists(exe) && File.Exists(exe + ".old")) File.Move(exe + ".old", exe); } catch { }
+                return false;
+            }
+            finally { try { File.Delete(sha); File.Delete(next); } catch { } }
+        }
+
+        /// <summary>Removes what the last update left behind.</summary>
+        public static void CleanUp()
+        {
+            try { var old = Paths.Exe + ".old"; if (File.Exists(old)) File.Delete(old); } catch { }
+        }
+    }
+}

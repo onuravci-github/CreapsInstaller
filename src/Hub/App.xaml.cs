@@ -1,0 +1,155 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Creaps.Updates;
+
+namespace Creaps.Hub
+{
+    /// <summary>
+    /// CreapsHub.exe                  the Hub
+    ///   --lang=en|tr                 language (default: Windows' language)
+    ///   --run-setups ...             internal: the elevated side that runs verified setups (see Runner)
+    ///   --shot=file.png [--hover=App] [--open=App] [--tab=news] [--lightbox=n] [--wait=ms]
+    ///                                renders the window off-screen into a PNG (design checks), then exits
+    /// Test builds only: --catalog=file, --api=http://localhost:port, --sandbox=dir, --root=dir (instead of %LOCALAPPDATA%\Creaps\Hub),
+    ///                  --test-install=App --out=file
+    /// </summary>
+    public partial class App : Application
+    {
+        Mutex single;
+
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            base.OnStartup(e);
+            var args = e.Args;
+            string Arg(string k) => args.FirstOrDefault(a => a.StartsWith("--" + k + "="))?.Substring(k.Length + 3);
+
+            if (args.Contains("--run-setups"))
+            {
+                int code = 1;
+                try { code = Runner.Run(args); } catch (Exception x) { Log.Write("runner: " + x); }
+                Shutdown(code);
+                return;
+            }
+
+            DispatcherUnhandledException += (s, x) => { Log.Write("error: " + x.Exception); x.Handled = true; HubModel.Current?.ShowNotice(L.Get("err.download")); };
+            AppDomain.CurrentDomain.UnhandledException += (s, x) => Log.Write("fatal: " + x.ExceptionObject);
+            TaskScheduler.UnobservedTaskException += (s, x) => { Log.Write("task: " + x.Exception); x.SetObserved(); };
+
+            if (Arg("lang") != null) L.Lang = Arg("lang") == "tr" ? "tr" : "en";
+            string shot = Arg("shot");
+            string catalogFile = null, testInstall = null;
+#if LOCAL_TESTS || TEST_HOOKS
+            catalogFile = Arg("catalog");
+            if (Arg("root") != null) Paths.Root = Arg("root");
+            testInstall = Arg("test-install");
+            var api = Arg("api");
+            if (api != null && (api.StartsWith("http://localhost:") || api.StartsWith("http://127.0.0.1:"))) { UpdateCheck.ApiBase = api; UpdateCheck.DownloadBase = api; }
+#endif
+            // One Hub at a time: a second start brings the first one to the front.
+            if (shot == null && testInstall == null)
+            {
+                single = new Mutex(true, "Creaps.Hub." + Environment.UserName, out bool first);
+                if (!first)
+                {
+                    foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Paths.Exe)))
+                        if (p.Id != Process.GetCurrentProcess().Id && p.MainWindowHandle != IntPtr.Zero) { ShowWindow(p.MainWindowHandle, 9); SetForegroundWindow(p.MainWindowHandle); }
+                    Shutdown(0);
+                    return;
+                }
+                SelfUpdate.CleanUp();
+            }
+            Log.Write("start: Creaps Hub " + HubInfo.Version + " (" + L.Lang + ")");
+
+            Catalog catalog;
+            try { catalog = Catalog.Load(catalogFile); }
+            catch (Exception x) { Log.Write("catalog: " + x); catalog = Catalog.Load(); }
+            var model = new HubModel(catalog);
+#if LOCAL_TESTS || TEST_HOOKS
+            model.Sandbox = Arg("sandbox");
+            if (testInstall != null) { TestInstall(model, testInstall, Arg("out")); return; }
+#endif
+            var w = new MainWindow(model);
+            MainWindow = w;
+            w.Closed += (s, x) => Shutdown(0);
+            model.Start();
+            if (shot == null) { w.Show(); return; }
+
+            // Screenshot: off-screen, after release info and images had time to arrive.
+            w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = -30000; w.Top = -30000; w.ShowInTaskbar = false; w.ShowActivated = false;
+            w.Show();
+            int wait = int.TryParse(Arg("wait"), out int ms) ? ms : 6000;
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(async () =>
+            {
+                var t0 = DateTime.UtcNow;
+                while (model.Checking && (DateTime.UtcNow - t0).TotalMilliseconds < 20000) await Task.Delay(200);
+                string hover = Arg("hover");
+                var hc = model.Apps.FirstOrDefault(x => x.Name == hover);
+                if (hc != null && w.Hub.Cards.CardOf(hc) is FrameworkElement card)
+                    card.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0) { RoutedEvent = System.Windows.Input.Mouse.MouseEnterEvent });
+                string open = Arg("open");
+                if (open != null)
+                {
+                    var app = model.Apps.FirstOrDefault(x => x.Name == open);
+                    if (app != null)
+                    {
+                        w.Hub.UpdateLayout();
+                        _ = app.Screens.Select(sc => sc.Thumb).ToList();
+                        w.Hub.Open(app, w.Hub.Cards.MediaOf(app), animate: false);
+                        w.Hub.T = 1;
+                        if (Arg("tab") == "news") model.WhatsNewTab = true;
+                        if (int.TryParse(Arg("lightbox"), out int lb)) { model.Lightbox = lb; _ = model.LightboxItem?.Full; }
+                    }
+                }
+                await Task.Delay(wait);
+                w.UpdateLayout();
+                var rtb = new RenderTargetBitmap((int)w.ActualWidth, (int)w.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                rtb.Render(w);
+                var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(rtb));
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(shot)));
+                using (var fs = File.Create(shot)) enc.Save(fs);
+                Shutdown(0);
+            }));
+        }
+
+#if LOCAL_TESTS || TEST_HOOKS
+        /// <summary>Test: install one app through the whole Hub pipeline (release check, download, verify, runner), headless.</summary>
+        void TestInstall(HubModel model, string name, string outFile)
+        {
+            Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                var lines = new System.Collections.Generic.List<string>();
+                model.Start();
+                var t0 = DateTime.UtcNow;
+                while (model.Checking && (DateTime.UtcNow - t0).TotalSeconds < 30) await Task.Delay(100);
+                var app = model.Apps.FirstOrDefault(a => a.Name == name);
+                lines.Add("release=" + app?.Release?.Version);
+                if (app?.Release != null)
+                {
+                    var phases = new System.Collections.Generic.List<string>();
+                    app.PropertyChanged += (s, x) => { var p = app.Phase.ToString(); if (phases.Count == 0 || phases[phases.Count - 1] != p) phases.Add(p); };
+                    model.Install(new[] { app });
+                    t0 = DateTime.UtcNow;
+                    while ((app.Busy || model.IsBusy) && (DateTime.UtcNow - t0).TotalSeconds < 120) await Task.Delay(100);
+                    lines.Add("phases=" + string.Join(",", phases));
+                    lines.Add("message=" + app.Message);
+                    lines.Add("error=" + app.MessageIsError);
+                }
+                File.WriteAllLines(outFile, lines);
+                Shutdown(0);
+            }));
+        }
+#endif
+
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+    }
+}

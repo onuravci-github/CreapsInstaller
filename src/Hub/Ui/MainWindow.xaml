@@ -1,0 +1,61 @@
+<Window x:Class="Creaps.Hub.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:h="clr-namespace:Creaps.Hub"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="CanMinimize"
+        SizeToContent="WidthAndHeight" WindowStartupLocation="CenterScreen" Title="Creaps Hub"
+        FontFamily="{StaticResource UiFont}" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
+    <Grid x:Name="Root" Margin="28">
+        <Border CornerRadius="16" Background="#0A0A0C" Margin="1">
+            <Border.Effect><DropShadowEffect BlurRadius="34" ShadowDepth="8" Direction="270" Opacity="0.55" Color="Black"/></Border.Effect>
+        </Border>
+        <Grid x:Name="Card" Width="1280" Height="800" Background="{StaticResource WindowBg}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="64"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <!-- Title bar: logo + wordmark | Hub update, Update all, Install all | language, window buttons -->
+            <Grid x:Name="TitleBar" Background="Transparent">
+                <StackPanel Orientation="Horizontal" Margin="28,0,0,0" VerticalAlignment="Center">
+                    <Path Data="{x:Static h:Brand.Flame}" Fill="#E7E9EE" Stretch="Uniform" Height="30" VerticalAlignment="Center"/>
+                    <TextBlock Text="Creaps" Foreground="#E7E9EE" FontSize="17" FontWeight="SemiBold" Margin="10,0,0,1" VerticalAlignment="Center"/>
+                    <!-- The Hub's own update -->
+                    <Button Style="{StaticResource Secondary}" Margin="18,0,0,0" Height="30" Tag="15" FontSize="12" Padding="14,0" Command="{Binding HubUpdateCommand}"
+                            Visibility="{Binding HasHubUpdate, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="7" Height="7" Fill="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,1,8,0"/>
+                            <TextBlock Text="{Binding HubUpdateText}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0">
+                    <Button Style="{StaticResource Secondary}" Tag="17" Command="{Binding UpdateAllCommand}" Visibility="{Binding HasUpdates, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE72C;" FontFamily="{StaticResource Glyphs}" FontSize="12" VerticalAlignment="Center" Margin="0,1,9,0"/>
+                            <TextBlock Text="{Binding UpdateAllText}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource Primary}" Margin="10,0,0,0" Command="{Binding InstallAllCommand}" Visibility="{Binding CanInstallAll, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE896;" FontFamily="{StaticResource Glyphs}" FontSize="12" VerticalAlignment="Center" Margin="0,1,9,0"/>
+                            <TextBlock Text="{Binding InstallAllText}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Rectangle Width="1" Height="22" Fill="{StaticResource Line2}" Margin="18,0,8,0"/>
+                    <Button Style="{StaticResource ChromeButton}" FontFamily="{StaticResource UiFont}" FontSize="11.5" FontWeight="SemiBold" Content="{Binding LangText}" Command="{Binding LangCommand}"/>
+                    <Button Style="{StaticResource ChromeButton}" Content="&#xE921;" Click="Minimize_Click" ToolTip="{Binding T_Minimize}"/>
+                    <Button Style="{StaticResource ChromeButton}" Content="&#xE8BB;" Click="Close_Click" ToolTip="{Binding T_Close}"/>
+                </StackPanel>
+                <Rectangle Height="1" VerticalAlignment="Bottom" Fill="{StaticResource Line}"/>
+            </Grid>
+            <h:HubView x:Name="Hub" x:FieldModifier="public" Grid.Row="1"/>
+            <!-- A short message (e.g. "Installation in progress") -->
+            <Border Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,24" CornerRadius="12" Background="#2A2E38" BorderBrush="#3A3F4C" BorderThickness="1"
+                    Padding="16,10" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+                <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.5"/></Border.Effect>
+                <TextBlock Text="{Binding Notice}" Foreground="{StaticResource Text1}" FontSize="13"/>
+            </Border>
+        </Grid>
+        <Border CornerRadius="16" BorderThickness="1" BorderBrush="#1AFFFFFF" IsHitTestVisible="False"/>
+    </Grid>
+</Window>
