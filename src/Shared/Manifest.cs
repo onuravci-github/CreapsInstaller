@@ -73,6 +73,8 @@ namespace Creaps.Setup
 
         /// <summary>Filled by creaps-pack: total size of the installed files in bytes.</summary>
         [DataMember(Name = "installedBytes", Order = 20, EmitDefaultValue = false)] public long InstalledBytes;
+        /// <summary>Set by creaps-pack: the version of the installer engine in this setup (none before 0.0.4).</summary>
+        [DataMember(Name = "installerVersion", Order = 21, EmitDefaultValue = false)] public string InstallerVersion;
 
         [DataContract]
         public sealed class Conflict

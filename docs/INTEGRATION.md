@@ -230,6 +230,10 @@ The Hub's own update: a release of this repository with the assets `CreapsHub.ex
   `runValues`, `registryKeys`, `registryValues` and `afterInstall`/`beforeUninstall` still act on that user's HKCU. An app
   must not need administrator rights itself.
 
+- In-app updates: the installed `CreapsSetup.exe` downloads and verifies the new setup. If that setup carries a newer
+  installer engine (`installerVersion`, written by creaps-pack from 0.0.4), it installs itself, so engine fixes reach
+  updates too. Apps installed with 0.0.1 can't update themselves into `Program Files` (that engine never asked for
+  administrator rights): update them once with the Creaps Hub or the setup from the release page.
 - The install folder belongs to the app: anything in it is replaced on update and removed on uninstall.
   Keep user data in `%APPDATA%\Creaps\<Name>` / `%LOCALAPPDATA%\Creaps\<Name>`.
 - An app must not ship its own `CreapsSetup.exe` / `CreapsSetup.json` (creaps-pack refuses).

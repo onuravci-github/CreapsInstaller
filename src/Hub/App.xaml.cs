@@ -75,6 +75,7 @@ namespace Creaps.Hub
             var model = new HubModel(catalog);
 #if LOCAL_TESTS || TEST_HOOKS
             model.Sandbox = Arg("sandbox");
+            if (model.Sandbox != null) InstalledInfo.SandboxKey = (Environment.GetEnvironmentVariable("CREAPS_SANDBOX_KEY") ?? "").Trim('\\');
             if (testInstall != null) { TestInstall(model, testInstall, Arg("out")); return; }
 #endif
             var w = new MainWindow(model);

@@ -82,6 +82,9 @@ error.update_ratelimit=GitHub is busy right now. Try again in a few minutes.
 error.update_offline=No internet connection. Check your connection and try again.
 error.update_hash=The download was damaged or changed on the way, so it wasn't installed. Try again.
 error.update_failed=The update couldn't be downloaded. Try again later.
+update.installing=Installing…
+error.update_access=This update couldn't write to the app's folder. Update with the Creaps Hub, or download the setup from the app's release page and run it.
+error.update_setup=The new setup stopped with an error (code {0}). Try again, or update with the Creaps Hub.
 
 picker.title=Choose where to install
 picker.up=Up one level

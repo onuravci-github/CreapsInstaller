@@ -292,10 +292,21 @@ namespace Creaps.Hub
         readonly List<AppItem> queue = new List<AppItem>();
         bool working;
         public bool IsBusy => Apps.Any(a => a.Busy);
+        /// <summary>Setups are running (with administrator rights): the Hub must stay open until they finish.</summary>
+        public bool IsInstallingNow => Apps.Any(a => a.Phase == Phase.Permission || a.Phase == Phase.Installing || (a.Phase == Phase.Waiting && runnerActive));
+        bool runnerActive;
+
+        /// <summary>Closing during downloads: they are cancelled.</summary>
+        public void CancelAll()
+        {
+            foreach (var a in Apps.Where(x => x.CanCancel)) Cancel(a);
+            queue.Clear();
+        }
 
         /// <summary>Queues installs/updates: each is downloaded and verified, then all ready ones run with one administrator prompt.</summary>
         public void Install(IList<AppItem> apps)
         {
+            Log.Write("install: requested " + string.Join(", ", apps.Select(x => x.Name + " " + (x.Installed?.Version ?? "-") + (x.Installed?.PerUser == true ? " (per-user)" : "") + " -> " + (x.Release?.Version ?? "no release") + (x.Busy ? " [busy]" : ""))));
             foreach (var a in apps.Where(x => !x.Busy && x.Release != null))
             {
                 a.Message = null; a.MessageIsError = false;
@@ -349,6 +360,8 @@ namespace Creaps.Hub
             string folder = Paths.Dir(Path.Combine(Paths.Downloads, Guid.NewGuid().ToString("N").Substring(0, 8)));
             string file = Path.Combine(folder, r.SetupName), sha = file + ".sha256";
             a.Phase = Phase.Downloading;
+            Log.Write("download: " + r.SetupUrl + " (" + r.Size + " bytes)");
+            int lastQuarter = 0;
             try
             {
                 string hash = await Task.Run(() =>
@@ -356,7 +369,10 @@ namespace Creaps.Hub
                     UpdateCheck.Download(r.ShaUrl, sha, Net.UserAgent, null, () => ct.IsCancellationRequested);
                     UpdateCheck.Download(r.SetupUrl, file, Net.UserAgent, (got, total) =>
                     {
-                        if (total > 0) Ui(() => a.Progress = 0.7 * got / total);
+                        if (total <= 0) return;
+                        int q = (int)(4 * got / total);
+                        if (q > lastQuarter) { lastQuarter = q; Log.Write("download: " + r.SetupName + " " + q * 25 + "%"); }
+                        Ui(() => a.Progress = 0.7 * got / total);
                     }, () => ct.IsCancellationRequested);
                     ct.ThrowIfCancellationRequested();
                     Ui(() => a.Phase = Phase.Verifying);
@@ -372,7 +388,7 @@ namespace Creaps.Hub
             catch (Exception e)
             {
                 TryDelete(folder);
-                if (ct.IsCancellationRequested || e is OperationCanceledException) { a.Phase = Phase.None; a.Progress = 0; a.MessageIsError = false; a.Message = L.Get("err.cancelled"); return null; }
+                if (ct.IsCancellationRequested || e is OperationCanceledException) { Log.Write("download: " + r.SetupName + " cancelled"); a.Phase = Phase.None; a.Progress = 0; a.MessageIsError = false; a.Message = L.Get("err.cancelled"); return null; }
                 Log.Write("download: " + r.SetupUrl + ": " + e.Message);
                 Fail(a, L.Get(e is System.Net.WebException we && we.Response == null ? "err.offline" : "err.download"));
                 return null;
@@ -382,8 +398,15 @@ namespace Creaps.Hub
         async Task RunSetups(List<(AppItem app, SetupJob job)> jobs)
         {
             foreach (var (a, _) in jobs) a.Phase = Phase.Permission;
+            runnerActive = true;
+            try { await RunSetupsCore(jobs); } finally { runnerActive = false; }
+        }
+
+        async Task RunSetupsCore(List<(AppItem app, SetupJob job)> jobs)
+        {
             string status = Path.Combine(Paths.Downloads, "status-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".txt");
             File.WriteAllText(status, "");
+            Log.Write("install: asking for administrator rights to run " + string.Join(", ", jobs.Select(j => Path.GetFileName(j.job.File))));
             var p = Runner.Start(jobs.Select(j => j.job).ToList(), status, Sandbox);
             if (p == null)
             {
@@ -408,6 +431,7 @@ namespace Creaps.Hub
             }
             while (!p.HasExited) { Read(); await Task.Delay(250); }
             Read();
+            Log.Write("install: runner exit " + p.ExitCode);
             // Anything the runner never reported (it crashed): failed.
             foreach (var (a, _) in jobs.Where(j => j.app.Busy)) Finish(a, 1);
             foreach (var (_, j) in jobs) TryDelete(Path.GetDirectoryName(j.File));

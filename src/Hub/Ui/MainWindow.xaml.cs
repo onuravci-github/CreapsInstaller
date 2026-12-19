@@ -35,7 +35,8 @@ namespace Creaps.Hub
         protected override void OnClosing(CancelEventArgs e)
         {
             // An install that already has administrator rights keeps running without the Hub, but its progress would be lost.
-            if (model.IsBusy) { e.Cancel = true; model.ShowNotice(L.Get("closeBusy")); }
+            if (model.IsInstallingNow) { e.Cancel = true; model.ShowNotice(L.Get("closeBusy")); }
+            else if (model.IsBusy) { Log.Write("close: cancelling downloads"); model.CancelAll(); }
             base.OnClosing(e);
         }
 

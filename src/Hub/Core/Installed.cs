@@ -14,18 +14,23 @@ namespace Creaps.Hub
 
         const string Key = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\";
 
+        /// <summary>Tests: the setups' sandbox registry key (HKCU\&lt;key&gt;\Uninstall and \LegacyUninstall) instead of the real entries.</summary>
+        public static string SandboxKey;
+
         public static InstalledInfo Find(string id)
         {
+            if (SandboxKey != null)
+                return Read(Registry.CurrentUser, SandboxKey + @"\Uninstall\" + id, false) ?? Read(Registry.CurrentUser, SandboxKey + @"\LegacyUninstall\" + id, true);
             using (var m64 = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
             using (var m32 = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry32))
-                return Read(m64, id, false) ?? Read(m32, id, false) ?? Read(Registry.CurrentUser, id, true);
+                return Read(m64, Key + id, false) ?? Read(m32, Key + id, false) ?? Read(Registry.CurrentUser, Key + id, true);
         }
 
-        static InstalledInfo Read(RegistryKey hive, string id, bool perUser)
+        static InstalledInfo Read(RegistryKey hive, string path, bool perUser)
         {
             try
             {
-                using (var k = hive.OpenSubKey(Key + id))
+                using (var k = hive.OpenSubKey(path))
                 {
                     if (k == null) return null;
                     var i = new InstalledInfo { Version = k.GetValue("DisplayVersion") as string, Dir = (k.GetValue("InstallLocation") as string)?.TrimEnd('\\'), PerUser = perUser };
@@ -43,7 +48,7 @@ namespace Creaps.Hub
                     return i;
                 }
             }
-            catch (Exception e) { Log.Write("installed: " + id + ": " + e.Message); return null; }
+            catch (Exception e) { Log.Write("installed: " + path + ": " + e.Message); return null; }
         }
 
         public string SetupExe => Path.Combine(Dir, "CreapsSetup.exe");

@@ -85,6 +85,11 @@ namespace Creaps.Setup
 
             // Installing into Program Files and HKLM needs administrator rights: ask once (UAC) and continue elevated.
             // Sandbox tests never elevate.
+#if LOCAL_TESTS
+            // Test: would this start ask for administrator rights? (install, --update and --uninstall all must)
+            var wouldElevate = a.Raw.FirstOrDefault(x => x.StartsWith("--test-would-elevate="));
+            if (wouldElevate != null) { File.WriteAllText(wouldElevate.Substring(21), (!env.IsSandbox && !Env.IsElevated).ToString()); return 0; }
+#endif
             if (!env.IsSandbox && !Env.IsElevated) return Elevate(a, pkg, exe);
 
             if (a.Uninstall) return StartUninstall(a, pkg, env, exe);

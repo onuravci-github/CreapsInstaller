@@ -107,6 +107,8 @@ Exit code 0 on success.";
             // The manifest that travels inside the setup: no pack-only fields, the measured size added.
             var packed = Manifest.Parse(m.ToJson());
             packed.Source = null; packed.Exclude = null; packed.Includes = null; packed.Icon = "app.ico"; packed.InstalledBytes = installed;
+            var engine = typeof(Program).Assembly.GetName().Version;
+            packed.InstallerVersion = engine.Major + "." + engine.Minor + "." + engine.Build;
 
             string tmp = outPath + ".tmp";
             File.WriteAllBytes(tmp, stub);

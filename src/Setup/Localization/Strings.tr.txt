@@ -81,6 +81,9 @@ error.update_notfound=Bu sürüm GitHub'da yok. Daha sonra tekrar dene.
 error.update_ratelimit=GitHub şu an yoğun. Birkaç dakika sonra tekrar dene.
 error.update_offline=İnternet bağlantısı yok. Bağlantını kontrol edip tekrar dene.
 error.update_hash=İndirilen dosya bozuk ya da yolda değiştirilmiş, bu yüzden kurulmadı. Tekrar dene.
+update.installing=Kuruluyor…
+error.update_access=Bu güncelleme uygulamanın klasörüne yazamadı. Creaps Hub ile güncelle ya da uygulamanın sürüm sayfasından kurulum dosyasını indirip çalıştır.
+error.update_setup=Yeni kurulum bir hatayla durdu (kod {0}). Yeniden dene ya da Creaps Hub ile güncelle.
 error.update_failed=Güncelleme indirilemedi. Daha sonra tekrar dene.
 
 picker.title=Kurulacağı yeri seç
