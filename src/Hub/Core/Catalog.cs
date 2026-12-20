@@ -64,18 +64,20 @@ namespace Creaps.Hub
         }
 
         /// <summary>Downloads the current catalog and caches it for the next start (background thread).</summary>
-        public static void Refresh()
+        /// <summary>Reads the catalog from GitHub and caches it. Returns it (null if it couldn't), so new apps can be shown at once.</summary>
+        public static Catalog Refresh()
         {
             var text = Net.Get(Url, out int status, 10000);
-            if (text == null) return;
+            if (text == null) return null;
             try
             {
                 var c = Parse(text, "github");
-                if (c.Apps.Count == 0) return;
+                if (c.Apps.Count == 0) return null;
                 File.WriteAllText(CacheFile, text, new UTF8Encoding(false));
                 Log.Write("catalog: cached " + c.Apps.Count + " apps from GitHub");
+                return c;
             }
-            catch (Exception e) { Log.Write("catalog: GitHub copy rejected: " + e.Message); }
+            catch (Exception e) { Log.Write("catalog: GitHub copy rejected: " + e.Message); return null; }
         }
 
         public static Catalog Parse(string json, string source)

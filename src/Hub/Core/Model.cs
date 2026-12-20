@@ -181,12 +181,25 @@ namespace Creaps.Hub
         public void Start()
         {
             RefreshInstalled();
-            Task.Run(() => Catalog.Refresh());
+            Task.Run(() => { var fresh = Catalog.Refresh(); if (fresh != null) Ui(() => AddNewApps(fresh)); });
             CheckAll();
             // The Hub can stay in the tray for days: look again every 3 hours.
             var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromHours(3) };
             t.Tick += (s, e) => CheckAll();
             t.Start();
+        }
+
+        /// <summary>Apps added to the catalog since the saved copy was read: shown now, not on the next start.</summary>
+        void AddNewApps(Catalog fresh)
+        {
+            var added = fresh.Apps.Where(c => !Apps.Any(a => a.C.Id == c.Id)).ToList();
+            if (added.Count == 0) return;
+            var items = added.Select(c => new AppItem(c, this)).ToList();
+            foreach (var a in items) Apps.Add(a);
+            Log.Write("catalog: new apps shown: " + string.Join(", ", added.Select(c => c.Name)));
+            RefreshInstalled();
+            // their releases (a check already running wouldn't include them)
+            foreach (var a in items) Task.Run(() => { var r = Releases.Latest(a.C.Repo, a.C.Name, out _); Ui(() => { a.Release = r; RaiseCounts(); }); });
         }
 
         DateTime lastCheckAll;
