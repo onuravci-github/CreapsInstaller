@@ -606,6 +606,92 @@
           }
         }
       ]
+    },
+    {
+      "id": "Creaps.Toolbelt",
+      "name": "Toolbelt",
+      "repo": "onuravci-github/Toolbelt",
+      "branch": "main",
+      "glow": "#8B6CFF",
+      "description": {
+        "en": "Clipboard history, QR and text scan, a file shelf and a colour picker on one shortcut.",
+        "tr": "Pano geçmişi, QR ve yazı tarama, dosya rafı ve renk seçici tek kısayolda."
+      },
+      "about": {
+        "en": "A small dock on the edge of your screen, opened with Alt+Q. Keep a private clipboard history and paste from it, read a QR code or copy the text from any part of the screen, hold files on a shelf while you switch windows, and pick colours or pull a 10-colour theme out of the screen. Everything stays on your PC.",
+        "tr": "Ekranın kenarında Alt+Q ile açılan küçük bir dock. Gizli kalan bir pano geçmişi tut ve oradan yapıştır, ekranın herhangi bir yerindeki QR kodu oku ya da yazıyı kopyala, pencereler arasında gezerken dosyaları rafta beklet, renk seç ya da ekrandan 10 renklik bir tema çıkar. Her şey bilgisayarında kalır."
+      },
+      "features": [
+        {
+          "glyph": "\uE77F",
+          "en": {
+            "title": "Clipboard history",
+            "text": "Text, links and images; pin, search, paste."
+          },
+          "tr": {
+            "title": "Pano geçmişi",
+            "text": "Metin, bağlantı ve görsel; sabitle, ara, yapıştır."
+          }
+        },
+        {
+          "glyph": "\uED14",
+          "en": {
+            "title": "QR and text scan",
+            "text": "Select an area: QR code read, or text copied."
+          },
+          "tr": {
+            "title": "QR ve yazı tarama",
+            "text": "Alan seç: QR okunur ya da yazı kopyalanır."
+          }
+        },
+        {
+          "glyph": "\uE8B7",
+          "en": {
+            "title": "File shelf",
+            "text": "Hold files, then drag them anywhere."
+          },
+          "tr": {
+            "title": "Dosya rafı",
+            "text": "Dosyaları beklet, sonra istediğin yere sürükle."
+          }
+        },
+        {
+          "glyph": "\uE790",
+          "en": {
+            "title": "Colour and theme",
+            "text": "Pick a colour or the 10 main colours of the screen."
+          },
+          "tr": {
+            "title": "Renk ve tema",
+            "text": "Bir renk seç ya da ekranın 10 ana rengini çıkar."
+          }
+        },
+        {
+          "glyph": "\uE72E",
+          "en": {
+            "title": "Private",
+            "text": "History stays on your PC; secrets are not kept."
+          },
+          "tr": {
+            "title": "Gizli",
+            "text": "Geçmiş bilgisayarında kalır; şifreler saklanmaz."
+          }
+        }
+      ],
+      "screenshots": {
+        "en": [
+          "docs/en-1-clipboard.png",
+          "docs/en-3-scan.png",
+          "docs/en-4-shelf.png",
+          "docs/en-5-color.png"
+        ],
+        "tr": [
+          "docs/tr-1-clipboard.png",
+          "docs/tr-3-scan.png",
+          "docs/tr-4-shelf.png",
+          "docs/tr-5-color.png"
+        ]
+      }
     }
   ]
 }
