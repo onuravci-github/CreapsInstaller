@@ -41,7 +41,35 @@ namespace Creaps.Hub
             if (tray == null) tray = new TrayIcon(ShowFromTray, Exit);
             tray.Visible = true;
             Hide();
+            TrimSoon();
         }
+
+        System.Windows.Threading.DispatcherTimer trimTimer;
+
+        /// <summary>
+        /// In the tray the Hub only waits: a few seconds after hiding, collect garbage and give the memory back to Windows
+        /// (screens, pictures and layout come back from disk cache when the window opens again).
+        /// </summary>
+        void TrimSoon()
+        {
+            trimTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            trimTimer.Stop();
+            trimTimer.Tick -= TrimTick; trimTimer.Tick += TrimTick;
+            trimTimer.Start();
+        }
+
+        void TrimTick(object s, EventArgs e)
+        {
+            trimTimer.Stop();
+            if (IsVisible) return;
+            GC.Collect(2, GCCollectionMode.Forced, true, true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect(2, GCCollectionMode.Forced, true, true);
+            try { using (var p = System.Diagnostics.Process.GetCurrentProcess()) SetProcessWorkingSetSize(p.Handle, (IntPtr)(-1), (IntPtr)(-1)); } catch { }
+            Log.Write("tray: memory trimmed");
+        }
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool SetProcessWorkingSetSize(IntPtr proc, IntPtr min, IntPtr max);
 
         public void ShowFromTray()
         {
