@@ -40,6 +40,7 @@ namespace Creaps.Hub
             base.OnClosing(e);
         }
 
+        void Settings_Click(object s, RoutedEventArgs e) => SettingsMenu.Show((FrameworkElement)s);
         void Minimize_Click(object s, RoutedEventArgs e) => WindowState = WindowState.Minimized;
         void Close_Click(object s, RoutedEventArgs e) => Close();
     }

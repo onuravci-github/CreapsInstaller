@@ -15,6 +15,7 @@ namespace Creaps.Hub
 {
     /// <summary>
     /// CreapsHub.exe                  the Hub
+    ///   --minimized                  start minimized (used by "Start with Windows")
     ///   --lang=en|tr                 language (default: Windows' language)
     ///   --run-setups ...             internal: the elevated side that runs verified setups (see Runner)
     ///   --shot=file.png [--hover=App] [--open=App] [--tab=news] [--lightbox=n] [--wait=ms]
@@ -82,7 +83,12 @@ namespace Creaps.Hub
             MainWindow = w;
             w.Closed += (s, x) => Shutdown(0);
             model.Start();
-            if (shot == null) { w.Show(); return; }
+            if (shot == null)
+            {
+                if (args.Contains("--minimized")) { w.WindowState = WindowState.Minimized; w.ShowActivated = false; }
+                w.Show();
+                return;
+            }
 
             // Screenshot: off-screen, after release info and images had time to arrive.
             w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = -30000; w.Top = -30000; w.ShowInTaskbar = false; w.ShowActivated = false;

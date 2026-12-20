@@ -13,6 +13,8 @@ namespace Creaps.Hub
 
         static readonly Dictionary<string, string[]> T = new Dictionary<string, string[]>
         {
+            ["settings"] = new[] { "Settings", "Ayarlar" },
+            ["autostart"] = new[] { "Start with Windows", "Windows açılınca başlat" },
             ["installAll"] = new[] { "Install all", "Tümünü kur" },
             ["updateAll"] = new[] { "Update all ({0})", "Tümünü güncelle ({0})" },
             ["apps"] = new[] { "Apps", "Uygulamalar" },

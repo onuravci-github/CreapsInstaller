@@ -528,6 +528,7 @@ namespace Creaps.Hub
         public string AppsTitle => L.Get("apps");
         public string LangText => L.Lang == "tr" ? "EN" : "TR";
         public string T_Minimize => L.Get("minimize");
+        public string T_Settings => L.Get("settings");
         public string T_Close => L.Get("close");
         public string Summary
         {
