@@ -13,6 +13,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Net.Http" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
     <!-- The same release check the apps and the installer use. -->
     <Compile Include="..\..\shared\UpdateCheck.cs" Link="Shared\UpdateCheck.cs" />
     <!-- Built-in copy of the catalog, used when GitHub can't be reached. -->

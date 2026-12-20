@@ -32,8 +32,37 @@ namespace Creaps.Hub
             if (k < 1) Root.LayoutTransform = new ScaleTransform(k, k);
         }
 
+        TrayIcon tray;
+        bool exiting;
+
+        /// <summary>Hides the window; the Hub stays in the notification area.</summary>
+        public void ToTray()
+        {
+            if (tray == null) tray = new TrayIcon(ShowFromTray, Exit);
+            tray.Visible = true;
+            Hide();
+        }
+
+        public void ShowFromTray()
+        {
+            Show();
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            Activate(); Topmost = true; Topmost = false; Focus();
+            if (tray != null && !SettingsMenu.TrayOnClose) tray.Visible = false;
+        }
+
+        /// <summary>Tray menu "Exit": really closes.</summary>
+        public void Exit() { exiting = true; ShowFromTray(); Close(); }
+
+        protected override void OnClosed(EventArgs e) { tray?.Dispose(); base.OnClosed(e); }
+
         protected override void OnClosing(CancelEventArgs e)
         {
+            if (!exiting && SettingsMenu.TrayOnClose)
+            {
+                e.Cancel = true; ToTray(); base.OnClosing(e); return;
+            }
+            exiting = false;
             // An install that already has administrator rights keeps running without the Hub, but its progress would be lost.
             if (model.IsInstallingNow) { e.Cancel = true; model.ShowNotice(L.Get("closeBusy")); }
             else if (model.IsBusy) { Log.Write("close: cancelling downloads"); model.CancelAll(); }

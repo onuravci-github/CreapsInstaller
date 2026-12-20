@@ -26,6 +26,8 @@ namespace Creaps.Hub
     public partial class App : Application
     {
         Mutex single;
+        EventWaitHandle showEvent;
+        static string ShowEventName => "Creaps.Hub.Show." + Environment.UserName;
 
         protected override void OnStartup(StartupEventArgs e)
         {
@@ -61,12 +63,15 @@ namespace Creaps.Hub
                 single = new Mutex(true, "Creaps.Hub." + Environment.UserName, out bool first);
                 if (!first)
                 {
+                    AllowSetForegroundWindow(-1);
+                    try { using (var ev = EventWaitHandle.OpenExisting(ShowEventName)) ev.Set(); } catch { }
                     foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Paths.Exe)))
                         if (p.Id != Process.GetCurrentProcess().Id && p.MainWindowHandle != IntPtr.Zero) { ShowWindow(p.MainWindowHandle, 9); SetForegroundWindow(p.MainWindowHandle); }
                     Shutdown(0);
                     return;
                 }
                 SelfUpdate.CleanUp();
+                showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
             }
             Log.Write("start: Creaps Hub " + HubInfo.Version + " (" + L.Lang + ")");
 
@@ -85,6 +90,9 @@ namespace Creaps.Hub
             model.Start();
             if (shot == null)
             {
+                if (showEvent != null)
+                    ThreadPool.RegisterWaitForSingleObject(showEvent, (st, to) => Dispatcher.BeginInvoke(new Action(w.ShowFromTray)), null, -1, false);
+                if (args.Contains("--minimized") && SettingsMenu.TrayOnClose) { w.ToTray(); return; }   // starts in the tray only
                 if (args.Contains("--minimized")) { w.WindowState = WindowState.Minimized; w.ShowActivated = false; }
                 w.Show();
                 return;
@@ -158,5 +166,6 @@ namespace Creaps.Hub
 
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+        [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
     }
 }
