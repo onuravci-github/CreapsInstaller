@@ -14,6 +14,8 @@ namespace Creaps.Hub
     {
         public string File, Sha256;
         public bool Desktop;
+        /// <summary>A new install: the setup opens its own window (install folder, shortcuts); updates run silently.</summary>
+        public bool Interactive;
     }
 
     /// <summary>
@@ -44,7 +46,7 @@ namespace Creaps.Hub
             var args = new List<string> { "--run-setups", "--status=" + statusFile, "--lang=" + L.Lang };
             args.AddRange(UserArgs());
             if (sandbox != null) args.Add("--sandbox=" + sandbox);
-            foreach (var j in jobs) args.Add("--job=" + j.File + "|" + j.Sha256 + "|" + (j.Desktop ? "1" : "0"));
+            foreach (var j in jobs) args.Add("--job=" + j.File + "|" + j.Sha256 + "|" + (j.Desktop ? "1" : "0") + "|" + (j.Interactive ? "i" : "s"));
             var psi = new ProcessStartInfo(Paths.Exe, string.Join(" ", args.Select(Quote))) { UseShellExecute = true };
             // Test installs (sandbox) need no administrator rights.
             if (sandbox == null) psi.Verb = "runas";
@@ -58,7 +60,7 @@ namespace Creaps.Hub
             string Arg(string k) => args.FirstOrDefault(a => a.StartsWith("--" + k + "="))?.Substring(k.Length + 3);
             string status = Arg("status"), sandbox = Arg("sandbox"), lang = Arg("lang") ?? "en";
             var userArgs = args.Where(a => a.StartsWith("--user-")).ToList();
-            var jobs = args.Where(a => a.StartsWith("--job=")).Select(a => a.Substring(6).Split('|')).Where(p => p.Length == 3).ToList();
+            var jobs = args.Where(a => a.StartsWith("--job=")).Select(a => a.Substring(6).Split('|')).Where(p => p.Length == 3 || p.Length == 4).ToList();
             void Status(string s) { try { File.AppendAllText(status, s + "\n", Encoding.ASCII); } catch (Exception e) { Log.Write("runner: status: " + e.Message); } }
 
             string safe = sandbox != null
@@ -83,8 +85,10 @@ namespace Creaps.Hub
                         }
                         else
                         {
-                            var setupArgs = new List<string> { "/silent", "/lang=" + lang };
-                            if (jobs[i][2] == "1") setupArgs.Add("/desktop");
+                            // a new install shows the setup's own window (folder, shortcuts); tests (sandbox) stay silent
+                            bool interactive = jobs[i].Length > 3 && jobs[i][3] == "i" && sandbox == null;
+                            var setupArgs = interactive ? new List<string> { "/lang=" + lang } : new List<string> { "/silent", "/lang=" + lang };
+                            if (!interactive && jobs[i][2] == "1") setupArgs.Add("/desktop");
                             setupArgs.AddRange(userArgs);
                             if (sandbox != null) setupArgs.Add("/sandbox=" + sandbox);
                             Log.Write("runner: " + Path.GetFileName(copy) + " " + string.Join(" ", setupArgs.Where(a => !a.StartsWith("--user-"))));

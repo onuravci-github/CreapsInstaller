@@ -20,6 +20,7 @@ namespace Creaps.Hub
             ["tray.updates"] = new[] { "Update all ({0})", "Tümünü güncelle ({0})" },
             ["tray.check"] = new[] { "Check for updates", "Güncellemeleri denetle" },
             ["checkingNow"] = new[] { "Checking for updates…", "Güncellemeler denetleniyor…" },
+            ["done.cancelled"] = new[] { "Installation cancelled.", "Kurulum iptal edildi." },
             ["tray.exit"] = new[] { "Exit", "Çıkış" },
             ["installAll"] = new[] { "Install all", "Tümünü kur" },
             ["updateAll"] = new[] { "Update all ({0})", "Tümünü güncelle ({0})" },

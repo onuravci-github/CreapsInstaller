@@ -414,7 +414,7 @@ namespace Creaps.Hub
                 });
                 if (hash == null) { Fail(a, L.Get("err.hash")); TryDelete(folder); return null; }
                 a.Progress = 0.72;
-                return new SetupJob { File = file, Sha256 = hash, Desktop = !a.WasInstalled };
+                return new SetupJob { File = file, Sha256 = hash, Desktop = !a.WasInstalled, Interactive = !a.WasInstalled };
             }
             catch (Exception e)
             {
@@ -477,8 +477,11 @@ namespace Creaps.Hub
             Log.Write("install: " + a.Name + " exit " + code);
             a.Installed = InstalledInfo.Find(a.C.Id);
             a.Progress = 0;
-            a.MessageIsError = code != 0;
-            a.Message = code == 0 ? (a.WasInstalled ? L.F("done.updated", a.Release?.Version) : L.Get("done.installed")) : L.F("err.failed", code);
+            // the setup window exits with 0 also when it is closed without installing: then nothing was installed
+            if (code == 0 && !a.WasInstalled && a.Installed == null) code = 2;
+            a.MessageIsError = code != 0 && code != 2;
+            a.Message = code == 0 ? (a.WasInstalled ? L.F("done.updated", a.Release?.Version) : L.Get("done.installed"))
+                : code == 2 ? L.Get("done.cancelled") : L.F("err.failed", code);   // 2: closed / cancelled in the setup window
             a.Phase = Phase.None;
             var again = a.RunningBefore; a.RunningBefore = null;
             if (code == 0 && again != null && again.Count > 0) { var dir = a.Installed?.Dir; Relaunching = Task.Run(() => { Thread.Sleep(800); Restart.Relaunch(again, dir); }); }
