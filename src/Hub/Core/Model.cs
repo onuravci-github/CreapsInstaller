@@ -504,7 +504,7 @@ namespace Creaps.Hub
                 Ui(() =>
                 {
                     hubUpdating = false; RaiseAll();
-                    if (ok) Application.Current.Shutdown(); else ShowNotice(L.Get("err.hub"));
+                    if (ok) { (Application.Current.MainWindow as MainWindow)?.ExitForUpdate(); Application.Current.Shutdown(); } else ShowNotice(L.Get("err.hub"));
                 });
             });
         }

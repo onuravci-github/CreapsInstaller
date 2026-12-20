@@ -52,6 +52,9 @@ namespace Creaps.Hub
             if (tray != null && !SettingsMenu.TrayOnClose) tray.Visible = false;
         }
 
+        /// <summary>Self-update: close for real (not to the tray), so the new Hub can start.</summary>
+        public void ExitForUpdate() { exiting = true; tray?.Dispose(); tray = null; }
+
         /// <summary>Tray menu "Exit": really closes.</summary>
         public void Exit() { exiting = true; ShowFromTray(); Close(); }
 

@@ -34,7 +34,8 @@ namespace Creaps.Hub
     /// <summary>%LOCALAPPDATA%\Creaps\Hub: log, cached catalog, release info, images and downloads.</summary>
     public static class Paths
     {
-        public static string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Creaps", "Hub");
+        public static readonly string DefaultRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Creaps", "Hub");
+        public static string Root = DefaultRoot;
         public static string Cache => Dir(Path.Combine(Root, "cache"));
         public static string Images => Dir(Path.Combine(Root, "cache", "img"));
         public static string Downloads => Dir(Path.Combine(Root, "downloads"));

@@ -27,7 +27,10 @@ namespace Creaps.Hub
     {
         Mutex single;
         EventWaitHandle showEvent;
-        static string ShowEventName => "Creaps.Hub.Show." + Environment.UserName;
+        static string ShowEventName => "Creaps.Hub.Show." + Environment.UserName + InstanceSuffix;
+        /// <summary>A test Hub with its own --root is its own instance (doesn't hand over to the real one).</summary>
+        static string InstanceSuffix => DefaultRoot ? "" : "." + ((uint)Paths.Root.ToLowerInvariant().GetHashCode()).ToString("x");
+        static bool DefaultRoot => string.Equals(Paths.Root, Paths.DefaultRoot, StringComparison.OrdinalIgnoreCase);
 
         protected override void OnStartup(StartupEventArgs e)
         {
@@ -60,7 +63,15 @@ namespace Creaps.Hub
             // One Hub at a time: a second start brings the first one to the front.
             if (shot == null && testInstall == null)
             {
-                single = new Mutex(true, "Creaps.Hub." + Environment.UserName, out bool first);
+                single = new Mutex(true, "Creaps.Hub." + Environment.UserName + InstanceSuffix, out bool first);
+                // Started by a self-update: the old Hub is still closing, so wait for it (up to 20 s) instead of
+                // handing over to it and quitting; otherwise no Hub is left open after an update.
+                if (!first && args.Contains("--updated"))
+                {
+                    try { first = single.WaitOne(TimeSpan.FromSeconds(20)); }
+                    catch (AbandonedMutexException) { first = true; }
+                    Log.Write("updated: waited for the old Hub -> " + (first ? "ok" : "timed out"));
+                }
                 if (!first)
                 {
                     AllowSetForegroundWindow(-1);

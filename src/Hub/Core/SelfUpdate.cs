@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -66,7 +67,10 @@ namespace Creaps.Hub
                 if (File.Exists(old)) File.Delete(old);
                 File.Move(exe, old);
                 File.Move(next, exe);
-                Process.Start(new ProcessStartInfo(exe, "--updated") { UseShellExecute = true });
+                // keep the language and (test builds) the data folder / fake GitHub, so the new Hub is the same instance
+                var keep = Environment.GetCommandLineArgs().Skip(1).Where(x => x.StartsWith("--lang=") || x.StartsWith("--root=") || x.StartsWith("--api="))
+                    .Select(x => x.Contains(" ") ? "\"" + x + "\"" : x);
+                Process.Start(new ProcessStartInfo(exe, string.Join(" ", new[] { "--updated" }.Concat(keep))) { UseShellExecute = true });
                 Log.Write("hub: updated to " + f.Version);
                 return true;
             }
