@@ -45,6 +45,7 @@ namespace Creaps.Hub
 
         public void ShowFromTray()
         {
+            model.CheckIfStale();
             Show();
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate(); Topmost = true; Topmost = false; Focus();

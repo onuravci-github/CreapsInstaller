@@ -53,12 +53,32 @@ namespace Creaps.Hub
                     return r;
                 case UpdateStatus.NotFound: result = Result.NotFound; Save(repo, null); return null;
                 case UpdateStatus.Offline: result = Result.Offline; break;
-                case UpdateStatus.RateLimited: result = Result.RateLimited; break;
+                case UpdateStatus.RateLimited:
+                    result = Result.RateLimited;
+                    var byTag = FromTag(repo, name);
+                    if (byTag != null) { result = Result.Ok; return byTag; }
+                    break;
                 default: result = Result.Failed; break;
             }
             var c = Load(repo);
             if (c != null) c.FromCache = true;
             return c;
+        }
+
+        /// <summary>
+        /// API over its limit: the version from the release page. A saved copy of the same version is used as it is (with
+        /// notes and size); a newer one gets the usual "&lt;Name&gt;-&lt;version&gt;-Setup.exe" asset names, without notes.
+        /// </summary>
+        static ReleaseInfo FromTag(string repo, string name)
+        {
+            var tag = Net.LatestTag(repo);
+            if (tag == null) return null;
+            var v = tag.TrimStart('v', 'V');
+            var c = Load(repo);
+            if (c != null && UpdateCheck.CompareVersions(c.Version, v) == 0) { Log.Write("release: " + repo + " -> " + v + " (release page, saved info)"); return c; }
+            string setup = name + "-" + v + "-Setup.exe", b = UpdateCheck.DownloadBase.TrimEnd('/') + "/" + repo + "/releases/download/" + tag + "/";
+            Log.Write("release: " + repo + " -> " + v + " (release page)");
+            return new ReleaseInfo { Version = v, SetupName = setup, SetupUrl = b + setup, ShaUrl = b + setup + ".sha256", NotesEn = "", NotesTr = "" };
         }
 
         // Saved as one line per repo: repo \t version \t size \t setupName \t setupUrl \t shaUrl \t notesEn \t notesTr (notes base64).

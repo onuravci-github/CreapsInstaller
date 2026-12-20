@@ -18,7 +18,7 @@ namespace Creaps.Hub
         public static Found Check(string repo)
         {
             var json = Net.Get(UpdateCheck.ApiBase.TrimEnd('/') + "/repos/" + repo + "/releases/latest", out int status);
-            if (json == null) return null;
+            if (json == null) return status == 403 || status == 429 ? FromTag(repo) : null;
             try
             {
                 var rel = UpdateCheck.ParseJson(json) as Dictionary<string, object>;
@@ -38,6 +38,18 @@ namespace Creaps.Hub
                 return f;
             }
             catch (Exception e) { Log.Write("hub: release check: " + e.Message); return null; }
+        }
+
+        /// <summary>API over its limit: the tag from the release page; the asset names are always the same.</summary>
+        static Found FromTag(string repo)
+        {
+            var tag = Net.LatestTag(repo);
+            if (tag == null) return null;
+            var v = tag.TrimStart('v', 'V');
+            if (UpdateCheck.CompareVersions(v, HubInfo.Version) <= 0) return null;
+            string b = UpdateCheck.DownloadBase.TrimEnd('/') + "/" + repo + "/releases/download/" + tag + "/";
+            Log.Write("hub: update " + v + " available (release page)");
+            return new Found { Version = v, Url = b + "CreapsHub.exe", ShaUrl = b + "CreapsHub.exe.sha256" };
         }
 
         /// <summary>Downloads, verifies and swaps the exe, then starts the new one. False when it couldn't.</summary>

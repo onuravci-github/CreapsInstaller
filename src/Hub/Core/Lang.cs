@@ -19,6 +19,7 @@ namespace Creaps.Hub
             ["tray.open"] = new[] { "Open Creaps Hub", "Creaps Hub'ı aç" },
             ["tray.updates"] = new[] { "Update all ({0})", "Tümünü güncelle ({0})" },
             ["tray.check"] = new[] { "Check for updates", "Güncellemeleri denetle" },
+            ["checkingNow"] = new[] { "Checking for updates…", "Güncellemeler denetleniyor…" },
             ["tray.exit"] = new[] { "Exit", "Çıkış" },
             ["installAll"] = new[] { "Install all", "Tümünü kur" },
             ["updateAll"] = new[] { "Update all ({0})", "Tümünü güncelle ({0})" },

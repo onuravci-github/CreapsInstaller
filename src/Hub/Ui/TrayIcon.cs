@@ -40,7 +40,7 @@ namespace Creaps.Hub
             if (n > 0)
                 Item(L.F("tray.updates", n), () => { open(); var m = HubModel.Current; if (m != null && m.UpdateAllCommand.CanExecute(null)) m.UpdateAllCommand.Execute(null); }, accent: true);
             else
-                Item(L.Get("tray.check"), () => HubModel.Current?.CheckReleases());
+                Item(L.Get("tray.check"), () => HubModel.Current?.CheckAll());
             menu.Items.Add(new WF.ToolStripSeparator());
             Item(L.Get("tray.exit"), exit);
             icon.Text = n > 0 ? "Creaps Hub · " + L.F("tray.updates", n) : "Creaps Hub";

@@ -179,10 +179,26 @@ namespace Creaps.Hub
         public void Start()
         {
             RefreshInstalled();
-            CheckReleases();
             Task.Run(() => Catalog.Refresh());
+            CheckAll();
+            // The Hub can stay in the tray for days: look again every 3 hours.
+            var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromHours(3) };
+            t.Tick += (s, e) => CheckAll();
+            t.Start();
+        }
+
+        DateTime lastCheckAll;
+
+        /// <summary>Apps' releases and the Hub's own update.</summary>
+        public void CheckAll()
+        {
+            lastCheckAll = DateTime.UtcNow;
+            CheckReleases();
             Task.Run(() => { var f = SelfUpdate.Check(Catalog.HubRepo); if (f != null) Ui(() => { hubUpdate = f; RaiseAll(); }); });
         }
+
+        /// <summary>Back from the tray: check again if the last check is over 30 minutes old.</summary>
+        public void CheckIfStale() { if ((DateTime.UtcNow - lastCheckAll).TotalMinutes > 30 && !IsBusy) CheckAll(); }
 
         public void RefreshInstalled()
         {
@@ -529,6 +545,9 @@ namespace Creaps.Hub
         public string LangText => L.Lang == "tr" ? "EN" : "TR";
         public string T_Minimize => L.Get("minimize");
         public string T_Settings => L.Get("settings");
+        public string T_CheckAll => L.Get("tray.check");
+        public Command CheckAllCommand => checkAllCommand ?? (checkAllCommand = new Command(_ => { CheckAll(); ShowNotice(L.Get("checkingNow")); }, () => !checking));
+        Command checkAllCommand;
         public string T_Close => L.Get("close");
         public string Summary
         {

@@ -1,4 +1,5 @@
 using System;
+using Creaps.Updates;
 using System.ComponentModel;
 using System.IO;
 using System.Net;
@@ -67,6 +68,26 @@ namespace Creaps.Hub
         static Net() { ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; }
 
         /// <summary>The body, or null with the HTTP status (0 = no connection).</summary>
+        /// <summary>
+        /// The latest release's tag (e.g. "v0.0.7") from github.com/&lt;repo&gt;/releases/latest, which redirects to the tag page.
+        /// Unlike the API it has no 60-per-hour limit, so it is the fallback when the API says "rate limit". Null if unknown.
+        /// </summary>
+        public static string LatestTag(string repo)
+        {
+            try
+            {
+                var r = (HttpWebRequest)WebRequest.Create(UpdateCheck.DownloadBase.TrimEnd('/') + "/" + repo + "/releases/latest");
+                r.UserAgent = UserAgent; r.Method = "HEAD"; r.AllowAutoRedirect = false; r.Timeout = 15000;
+                using (var resp = (HttpWebResponse)r.GetResponse())
+                {
+                    var loc = resp.Headers["Location"] ?? "";
+                    int i = loc.LastIndexOf("/tag/", StringComparison.Ordinal);
+                    return i < 0 ? null : Uri.UnescapeDataString(loc.Substring(i + 5)).Trim('/');
+                }
+            }
+            catch (Exception e) { Log.Write("net: latest tag " + repo + " -> " + e.Message); return null; }
+        }
+
         public static string Get(string url, out int status, int timeoutMs = 15000)
         {
             status = 0;
