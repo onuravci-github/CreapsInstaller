@@ -165,6 +165,7 @@ namespace Creaps.Hub
                     model.Install(new[] { app });
                     t0 = DateTime.UtcNow;
                     while ((app.Busy || model.IsBusy) && (DateTime.UtcNow - t0).TotalSeconds < 120) await Task.Delay(100);
+                    await model.Relaunching;
                     lines.Add("phases=" + string.Join(",", phases));
                     lines.Add("message=" + app.Message);
                     lines.Add("error=" + app.MessageIsError);

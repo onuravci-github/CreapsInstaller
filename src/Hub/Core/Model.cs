@@ -81,6 +81,8 @@ namespace Creaps.Hub
         Phase phase; double progress; string message; bool messageIsError; string warning;
         public CancellationTokenSource Cts;
         public bool WasInstalled;
+        /// <summary>Copies of the app that were running when its setup started (opened again after an update).</summary>
+        public List<Restart.Running> RunningBefore;
         public Phase Phase { get => phase; set { phase = value; RaiseAll(); } }
         public double Progress { get => progress; set { if (Math.Abs(progress - value) < 0.002) return; progress = value; Raise(nameof(Progress)); Raise(nameof(StatusText)); } }
         public string Message { get => message; set { message = value; RaiseAll(); } }
@@ -422,6 +424,8 @@ namespace Creaps.Hub
         {
             string status = Path.Combine(Paths.Downloads, "status-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".txt");
             File.WriteAllText(status, "");
+            // The setups close the apps they update; note what was running (and how it was started) to open it again after.
+            foreach (var (a, _) in jobs) a.RunningBefore = Restart.Snapshot(a.Installed?.Dir);
             Log.Write("install: asking for administrator rights to run " + string.Join(", ", jobs.Select(j => Path.GetFileName(j.job.File))));
             var p = Runner.Start(jobs.Select(j => j.job).ToList(), status, Sandbox);
             if (p == null)
@@ -463,8 +467,13 @@ namespace Creaps.Hub
             a.MessageIsError = code != 0;
             a.Message = code == 0 ? (a.WasInstalled ? L.F("done.updated", a.Release?.Version) : L.Get("done.installed")) : L.F("err.failed", code);
             a.Phase = Phase.None;
+            var again = a.RunningBefore; a.RunningBefore = null;
+            if (code == 0 && again != null && again.Count > 0) { var dir = a.Installed?.Dir; Relaunching = Task.Run(() => { Thread.Sleep(800); Restart.Relaunch(again, dir); }); }
             RaiseCounts();
         }
+
+        /// <summary>The last "open the updated app again" (tests wait for it).</summary>
+        public Task Relaunching = Task.CompletedTask;
 
         void Fail(AppItem a, string text)
         {
