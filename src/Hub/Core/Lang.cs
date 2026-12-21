@@ -76,6 +76,11 @@ namespace Creaps.Hub
             ["err.ratelimit"] = new[] { "GitHub is busy right now. Try again in a few minutes.", "GitHub şu an yoğun. Birkaç dakika sonra yeniden dene." },
             ["err.hub"] = new[] { "Couldn't update the Hub. Try again later.", "Hub güncellenemedi. Sonra yeniden dene." },
             ["done.installed"] = new[] { "Installed.", "Kuruldu." },
+            ["uninstall.ask"] = new[] { "Remove Creaps Hub from this PC?\n\nThe apps you installed with it stay.", "Creaps Hub bu bilgisayardan kaldırılsın mı?\n\nOnunla kurduğun uygulamalar kalır." },
+            ["openApp"] = new[] { "Open {0}", "{0} uygulamasını aç" },
+            ["flyout.openHub"] = new[] { "Open Hub", "Hub'ı aç" },
+            ["flyout.none"] = new[] { "No Creaps apps installed yet. Open the Hub to add some.", "Henüz kurulu Creaps uygulaması yok. Eklemek için Hub'ı aç." },
+            ["flyout.updates"] = new[] { "{0} updates ready · Update", "{0} güncelleme hazır · Güncelle" },
             ["done.updated"] = new[] { "Updated to {0}.", "{0} sürümüne güncellendi." },
         };
 

@@ -43,7 +43,12 @@ namespace Creaps.Hub
             ActionCommand = new Command(_ => hub.Action(this), () => ActionEnabled);
             CancelCommand = new Command(_ => hub.Cancel(this), () => CanCancel);
             MoreCommand = new Command(p => hub.ShowMenu(this, p as FrameworkElement));
+            OpenCommand = new Command(_ => hub.Open(this), () => installed?.Exe != null);
         }
+
+        /// <summary>Opens the installed app (the tray panel).</summary>
+        public Command OpenCommand { get; }
+        public string OpenTip => L.F("openApp", C.Name);
 
         public string Name => C.Name;
         public ImageSource Icon { get; }
@@ -263,7 +268,22 @@ namespace Creaps.Hub
         public void RaiseCounts()
         {
             Raise(nameof(Summary)); Raise(nameof(UpdateAllText)); Raise(nameof(HasUpdates)); Raise(nameof(CanInstallAll)); Raise(nameof(IsBusy));
+            RaiseInstalledStrip();
             CommandManager_Requery();
+        }
+
+        // ---------------- Installed apps (the tray panel) ----------------
+
+        string stripKey;
+        /// <summary>Installed apps that can be opened (tiles in the tray panel, click opens).</summary>
+        public List<AppItem> InstalledApps => Apps.Where(a => a.Installed?.Exe != null).ToList();
+        public bool HasInstalledApps => Apps.Any(a => a.Installed?.Exe != null);
+        void RaiseInstalledStrip()
+        {
+            var key = string.Join("|", Apps.Where(a => a.Installed?.Exe != null).Select(a => a.C.Id));
+            if (key == stripKey) return;
+            stripKey = key;
+            Raise(nameof(InstalledApps)); Raise(nameof(HasInstalledApps));
         }
         static void CommandManager_Requery() => System.Windows.Input.CommandManager.InvalidateRequerySuggested();
 

@@ -24,7 +24,9 @@ namespace Creaps.Hub
             };
             menu.Opening += (s, e) => { Build(); e.Cancel = false; };
             icon = new WF.NotifyIcon { Text = "Creaps Hub", Icon = Icon.ExtractAssociatedIcon(Paths.Exe), ContextMenuStrip = menu };
-            icon.MouseClick += (s, e) => { if (e.Button == WF.MouseButtons.Left) open(); };
+            // left click: the small panel with the installed apps; double click: the Hub window
+            icon.MouseClick += (s, e) => { if (e.Button == WF.MouseButtons.Left && HubModel.Current != null) TrayFlyout.Toggle(HubModel.Current, open); };
+            icon.MouseDoubleClick += (s, e) => { if (e.Button == WF.MouseButtons.Left) { TrayFlyout.Current?.Close(); open(); } };
             Build();
         }
 

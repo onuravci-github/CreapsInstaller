@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Creaps Hub: installs, updates, opens and removes the Creaps apps. One portable exe (.NET Framework 4.8, WPF). -->
+  <!-- Creaps Hub: installs, updates, opens and removes the Creaps apps. One exe (.NET Framework 4.8, WPF) that installs itself per user on first start. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
@@ -16,8 +16,11 @@
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Management" />
+    <Reference Include="Microsoft.VisualBasic" />
     <!-- The same release check the apps and the installer use. -->
     <Compile Include="..\..\shared\UpdateCheck.cs" Link="Shared\UpdateCheck.cs" />
+    <!-- Where the Hub installs itself; the apps read the same values to open it. -->
+    <Compile Include="..\..\shared\CreapsLinks.cs" Link="Shared\CreapsLinks.cs" />
     <!-- Built-in copy of the catalog, used when GitHub can't be reached. -->
     <EmbeddedResource Include="..\..\catalog.json" LogicalName="catalog.json" Link="catalog.json" />
     <Resource Include="Assets\*.png;Assets\*.jpg;creaps.ico" />

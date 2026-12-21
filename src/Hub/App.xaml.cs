@@ -16,9 +16,11 @@ namespace Creaps.Hub
     /// <summary>
     /// CreapsHub.exe                  the Hub
     ///   --minimized                  start minimized (used by "Start with Windows")
+    ///   --uninstall [--quiet]        remove the Hub itself (Windows' Installed apps runs this)
+    ///   --installed-from=path        internal: the copy that installed this one (moved to the Recycle Bin if in Downloads)
     ///   --lang=en|tr                 language (default: Windows' language)
     ///   --run-setups ...             internal: the elevated side that runs verified setups (see Runner)
-    ///   --shot=file.png [--hover=App] [--open=App] [--tab=news] [--lightbox=n] [--wait=ms]
+    ///   --shot=file.png [--flyout] [--hover=App] [--open=App] [--tab=news] [--lightbox=n] [--wait=ms]
     ///                                renders the window off-screen into a PNG (design checks), then exits
     /// Test builds only: --catalog=file, --api=http://localhost:port, --sandbox=dir, --root=dir (instead of %LOCALAPPDATA%\Creaps\Hub),
     ///                  --test-install=App --out=file
@@ -46,6 +48,12 @@ namespace Creaps.Hub
                 return;
             }
 
+            if (args.Contains("--uninstall"))
+            {
+                Shutdown(SelfInstall.Uninstall(args.Contains("--quiet")));
+                return;
+            }
+
             DispatcherUnhandledException += (s, x) => { Log.Write("error: " + x.Exception); x.Handled = true; HubModel.Current?.ShowNotice(L.Get("err.download")); };
             AppDomain.CurrentDomain.UnhandledException += (s, x) => Log.Write("fatal: " + x.ExceptionObject);
             TaskScheduler.UnobservedTaskException += (s, x) => { Log.Write("task: " + x.Exception); x.SetObserved(); };
@@ -63,6 +71,8 @@ namespace Creaps.Hub
             // One Hub at a time: a second start brings the first one to the front.
             if (shot == null && testInstall == null)
             {
+                // Started from Downloads (or anywhere but its home): install there, start that copy, quit.
+                if (DefaultRoot && SelfInstall.Run(args)) { Shutdown(0); return; }
                 single = new Mutex(true, "Creaps.Hub." + Environment.UserName + InstanceSuffix, out bool first);
                 // Started by a self-update: the old Hub is still closing, so wait for it (up to 20 s) instead of
                 // handing over to it and quitting; otherwise no Hub is left open after an update.
@@ -136,6 +146,7 @@ namespace Creaps.Hub
                     }
                 }
                 await Task.Delay(wait);
+                if (args.Contains("--flyout")) { ShotFlyout(model, shot); Shutdown(0); return; }
                 w.UpdateLayout();
                 var rtb = new RenderTargetBitmap((int)w.ActualWidth, (int)w.ActualHeight, 96, 96, PixelFormats.Pbgra32);
                 rtb.Render(w);
@@ -144,6 +155,27 @@ namespace Creaps.Hub
                 using (var fs = File.Create(shot)) enc.Save(fs);
                 Shutdown(0);
             }));
+        }
+
+        /// <summary>Screenshot of the tray panel over a desktop-like background, as it looks above the taskbar.</summary>
+        void ShotFlyout(HubModel model, string shot)
+        {
+            var f = new TrayFlyout(model, () => { }) { Left = -30000, Top = -30000, ShowActivated = false };
+            f.Show(); f.UpdateLayout();
+            int pw = (int)f.ActualWidth + 120, ph = (int)f.ActualHeight + 90;
+            var dv = new DrawingVisual();
+            using (var dc = dv.RenderOpen())
+            {
+                dc.DrawRectangle(new LinearGradientBrush(Color.FromRgb(0x2B, 0x4C, 0x7E), Color.FromRgb(0x6A, 0x3D, 0x8C), 35), null, new Rect(0, 0, pw, ph));
+                dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(0xF0, 0x1B, 0x1C, 0x22)), null, new Rect(0, ph - 48, pw, 48));   // taskbar
+                dc.DrawRectangle(new VisualBrush(f.Panel), null, new Rect(pw - f.ActualWidth - 8, ph - 48 - f.ActualHeight + 4, f.ActualWidth, f.ActualHeight));
+            }
+            var rtb = new RenderTargetBitmap(pw, ph, 96, 96, PixelFormats.Pbgra32);
+            rtb.Render(dv);
+            var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(rtb));
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(shot)));
+            using (var fs = File.Create(shot)) enc.Save(fs);
+            f.Close();
         }
 
 #if LOCAL_TESTS || TEST_HOOKS
