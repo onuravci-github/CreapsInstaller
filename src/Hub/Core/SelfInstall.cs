@@ -53,9 +53,7 @@ namespace Creaps.Hub
                     if (File.Exists(InstalledExe))
                     {
                         // a running Hub keeps its exe open, but it may be renamed (as the self-update does)
-                        string old = InstalledExe + ".old";
-                        try { if (File.Exists(old)) File.Delete(old); } catch { }
-                        try { File.Delete(InstalledExe); } catch { File.Move(InstalledExe, old); }
+                        try { File.Delete(InstalledExe); } catch { SelfUpdate.MoveAside(InstalledExe); }
                     }
                     File.Copy(Paths.Exe, InstalledExe);
                     Log.Write("install: copied " + Paths.Exe + " (" + mine + ") -> " + InstalledExe + (theirs != null ? " (was " + theirs + ")" : ""));
@@ -141,7 +139,8 @@ namespace Creaps.Hub
                         {
                             if (!File.Exists(from)) return;
                             // a self-update in Downloads leaves the previous exe as .old next to it
-                            if (File.Exists(from + ".old")) try { File.Delete(from + ".old"); } catch { }
+                            foreach (var o in Directory.GetFiles(Path.GetDirectoryName(from), Path.GetFileName(from) + ".old*"))
+                                try { File.SetAttributes(o, FileAttributes.Normal); File.Delete(o); } catch { }
                             Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(from, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
                             Log.Write("install: moved the downloaded copy to the Recycle Bin: " + from);
                             return;

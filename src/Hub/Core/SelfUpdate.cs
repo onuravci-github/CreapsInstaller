@@ -56,16 +56,14 @@ namespace Creaps.Hub
         /// <summary>Downloads, verifies and swaps the exe, then starts the new one. False when it couldn't.</summary>
         public static bool Apply(Found f)
         {
-            string exe = Paths.Exe, next = exe + ".new", sha = exe + ".sha256.tmp";
+            string exe = Paths.Exe, next = exe + ".new", sha = exe + ".sha256.tmp", old = null;
             try
             {
                 UpdateCheck.Download(f.ShaUrl, sha, Net.UserAgent, null, () => false);
                 UpdateCheck.Download(f.Url, next, Net.UserAgent, null, () => false);
                 var expected = UpdateCheck.ExpectedHash(File.ReadAllText(sha), "CreapsHub.exe");
                 if (expected == null || expected != UpdateCheck.HexSha256(next)) throw new InvalidDataException("SHA-256 mismatch");
-                string old = exe + ".old";
-                if (File.Exists(old)) File.Delete(old);
-                File.Move(exe, old);
+                old = MoveAside(exe);
                 File.Move(next, exe);
                 // keep the language and (test builds) the data folder / fake GitHub, so the new Hub is the same instance
                 var keep = Environment.GetCommandLineArgs().Skip(1).Where(x => x.StartsWith("--lang=") || x.StartsWith("--root=") || x.StartsWith("--api="))
@@ -77,16 +75,40 @@ namespace Creaps.Hub
             catch (Exception e)
             {
                 Log.Write("hub: update failed: " + e);
-                try { if (!File.Exists(exe) && File.Exists(exe + ".old")) File.Move(exe + ".old", exe); } catch { }
+                try { if (!File.Exists(exe) && old != null && File.Exists(old)) File.Move(old, exe); } catch { }
                 return false;
             }
             finally { try { File.Delete(sha); File.Delete(next); } catch { } }
         }
 
-        /// <summary>Removes what the last update left behind.</summary>
+        /// <summary>
+        /// Renames a (possibly running) exe out of the way and returns the new name. The usual name is "&lt;exe&gt;.old"; when an
+        /// earlier one can't be deleted (still running, locked by an antivirus, read-only), a unique "&lt;exe&gt;.old-&lt;n&gt;" is
+        /// used instead, so a stuck leftover never blocks an update again.
+        /// </summary>
+        public static string MoveAside(string exe)
+        {
+            string old = exe + ".old";
+            if (File.Exists(old) && !TryDelete(old)) old = exe + ".old-" + DateTime.Now.Ticks;
+            File.Move(exe, old);
+            return old;
+        }
+
+        static bool TryDelete(string f)
+        {
+            try { File.SetAttributes(f, FileAttributes.Normal); File.Delete(f); return true; }
+            catch (Exception e) { Log.Write("cleanup: can't delete " + Path.GetFileName(f) + ": " + e.Message); return false; }
+        }
+
+        /// <summary>Removes what earlier updates left behind ("&lt;exe&gt;.old", "&lt;exe&gt;.old-&lt;n&gt;"); locked ones wait for the next start.</summary>
         public static void CleanUp()
         {
-            try { var old = Paths.Exe + ".old"; if (File.Exists(old)) File.Delete(old); } catch { }
+            try
+            {
+                string exe = Paths.Exe, dir = Path.GetDirectoryName(exe), name = Path.GetFileName(exe);
+                foreach (var f in Directory.GetFiles(dir, name + ".old*")) TryDelete(f);
+            }
+            catch { }
         }
     }
 }
