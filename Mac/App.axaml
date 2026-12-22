@@ -1,5 +1,5 @@
 <Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="Creaps.Hub.App" RequestedThemeVariant="Dark" Name="Creaps Hub">
+             xmlns:h="clr-namespace:Creaps.Hub" x:Class="Creaps.Hub.App" RequestedThemeVariant="Dark" Name="Creaps Hub">
   <Application.Resources>
     <!-- the same palette as the Windows Hub (src/Hub/Ui/Styles.xaml) -->
     <SolidColorBrush x:Key="WindowBg" Color="#14161B"/>
@@ -29,6 +29,8 @@
     </FluentTheme>
 
     <Style Selector="Window"><Setter Property="Background" Value="{StaticResource WindowBg}"/><Setter Property="Foreground" Value="{StaticResource Text1}"/><Setter Property="FontSize" Value="13"/></Style>
+    <!-- the Mac font's own line is so tight that the dots of Ö, Ü and İ are cut off -->
+    <Style Selector=":is(TextBlock)"><Setter Property="LineHeight" Value="{Binding $self.FontSize, Converter={x:Static h:LineRoom.I}}"/></Style>
     <Style Selector="ToolTip"><Setter Property="Background" Value="{StaticResource Line}"/><Setter Property="Foreground" Value="{StaticResource Text1}"/><Setter Property="BorderBrush" Value="{StaticResource Line2}"/><Setter Property="FontSize" Value="12"/><Setter Property="MaxWidth" Value="420"/></Style>
 
     <!-- one template for every button; the kinds differ in colours and size -->

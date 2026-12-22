@@ -131,18 +131,32 @@ public static unsafe class Native
         });
     }
 
-    /// <summary>Asks an app to quit, as its Quit menu does (it may ask to save first). False when the process is not an app.</summary>
-    public static bool AskToQuit(int pid)
+    public enum Quit { Unknown, NotReady, Refused, Sent }
+
+    /// <summary>
+    /// Asks an app to quit, as its Quit menu does (it may ask to save first). Unknown: macOS doesn't list the process as an app;
+    /// NotReady: it is still starting and would miss the question; Refused: macOS didn't deliver it; Sent: now it is up to the app.
+    /// </summary>
+    /// <param name="ready">Ask also when macOS doesn't say that it has finished starting.</param>
+    public static Quit AskToQuit(int pid, bool ready, out string state)
     {
-        if (!Mac) return false;
-        return Pool(() =>
+        state = "";
+        if (!Mac) return Quit.Unknown;
+        string s = "";
+        var answer = Pool(() =>
         {
             LoadAppKit();
             var app = SendPid(objc_getClass("NSRunningApplication"), Sel("runningApplicationWithProcessIdentifier:"), pid);
-            if (app == IntPtr.Zero) return false;
-            SendBool(app, Sel("terminate"));
-            return true;
+            if (app == IntPtr.Zero) { s = "not listed as an app"; return Quit.Unknown; }
+            bool launched = SendBool(app, Sel("isFinishedLaunching"));
+            s = "launched " + launched + ", ended " + SendBool(app, Sel("isTerminated")) + ", policy " + (long)Send(app, Sel("activationPolicy"));
+            if (!launched && !ready) return Quit.NotReady;
+            bool sent = SendBool(app, Sel("terminate"));
+            s += ", terminate answered " + (sent ? "YES" : "NO");
+            return sent ? Quit.Sent : Quit.Refused;
         });
+        state = s;
+        return answer;
     }
 
     public static bool FinishedLaunching(int pid) => Mac && Pool(() =>
@@ -151,6 +165,15 @@ public static unsafe class Native
         var app = SendPid(objc_getClass("NSRunningApplication"), Sel("runningApplicationWithProcessIdentifier:"), pid);
         return app != IntPtr.Zero && SendBool(app, Sel("isFinishedLaunching"));
     });
+
+#if LOCAL_TESTS
+    /// <summary>Tests without a window: lets the system's own loop run on this (the main) thread for a moment.</summary>
+    public static void RunLoop(double seconds) => Pool(() =>
+    {
+        var until = SendDouble(objc_getClass("NSDate"), Sel("dateWithTimeIntervalSinceNow:"), seconds);
+        return Send(Send(objc_getClass("NSRunLoop"), Sel("currentRunLoop")), Sel("runUntilDate:"), until);
+    });
+#endif
 
     /// <summary>The app the user is working in (its process), so the keyboard can go back to it. 0 when unknown.</summary>
     public static int FrontApp()
@@ -167,6 +190,42 @@ public static unsafe class Native
         var app = SendPid(objc_getClass("NSRunningApplication"), Sel("runningApplicationWithProcessIdentifier:"), pid);
         if (app != IntPtr.Zero) SendInt(app, Sel("activateWithOptions:"), 0);
     }
+
+    [DllImport(ObjC, EntryPoint = "objc_msgSend")] static extern void SendFrame(IntPtr obj, IntPtr sel, NSRect r);
+    [DllImport(ObjC, EntryPoint = "objc_msgSend")] static extern IntPtr SendPoint(IntPtr obj, IntPtr sel, double x, double y);
+    [DllImport(ObjC)] static extern IntPtr object_getClassName(IntPtr obj);
+
+    static IntPtr[] WindowButtons(IntPtr w) => new nint[] { 0, 1, 2 }.Select(i => SendInt(w, Sel("standardWindowButton:"), i)).ToArray();   // close, minimize, zoom
+
+    /// <summary>
+    /// Puts the Mac's own window buttons in the middle of a title bar that is higher than the usual one: the system's bar gets that
+    /// height and the buttons their place in it. macOS moves them back when the window changes, so this is called again then.
+    /// </summary>
+    public static void CenterWindowButtons(IntPtr w, double height, double left)
+    {
+        if (!Mac || w == IntPtr.Zero) return;
+        var b = WindowButtons(w);
+        if (b.Contains(IntPtr.Zero)) return;
+        var bar = Send(b[0], Sel("superview")); var holder = bar == IntPtr.Zero ? IntPtr.Zero : Send(bar, Sel("superview"));
+        if (holder == IntPtr.Zero) return;
+        var window = SendRect(w, Sel("frame")); var f = SendRect(holder, Sel("frame")); var first = SendRect(b[0], Sel("frame"));
+        double step = SendRect(b[1], Sel("frame")).X - first.X;
+        if (step is < 10 or > 60 || window.H < height) return;   // not the layout this knows
+        if (f.H != height || f.Y != window.H - height) SendFrame(holder, Sel("setFrame:"), new NSRect { X = f.X, Y = window.H - height, W = f.W, H = height });
+        double y = Math.Round((height - first.H) / 2);
+        if (first.Y == y && first.X == left) return;
+        for (int i = 0; i < 3; i++) SendPoint(b[i], Sel("setFrameOrigin:"), left + i * step, y);
+    }
+
+#if LOCAL_TESTS
+    /// <summary>The middle of the close button from the window's upper left corner, and what a click at a point of the title bar would reach.</summary>
+    public static (double x, double y, string hit) WindowButtonPlace(IntPtr w, double atX, double atY)
+    {
+        var b = WindowButtons(w)[0]; var r = SendRect(b, Sel("frame")); var holder = Send(Send(b, Sel("superview")), Sel("superview")); var h = SendRect(holder, Sel("frame")); double top = SendRect(w, Sel("frame")).H;
+        var view = SendPoint(Send(Send(w, Sel("contentView")), Sel("superview")), Sel("hitTest:"), atX, top - atY);
+        return (h.X + r.X + r.W / 2, top - (h.Y + r.Y + r.H / 2), view == IntPtr.Zero ? "nothing" : Marshal.PtrToStringUTF8(object_getClassName(view)));
+    }
+#endif
 
     /// <summary>Set before the window is shown: it opens over the Space the user is in, also over a full-screen app.</summary>
     public static void OverEverySpace(IntPtr nsWindow)

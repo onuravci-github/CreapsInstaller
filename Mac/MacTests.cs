@@ -17,7 +17,8 @@ namespace Creaps.Hub;
 /// Self-tests of the Mac Hub (built only with -p:SelfTest=true, never into a release); they run on Windows (preview) and on a real Mac.
 ///   --enginetest=folder   release check, packages, install, update, rollback, remove: fake GitHub, fake apps, sandbox folders
 ///   --shots=folder        opens every screen with made-up versions and saves pictures (CREAPS_LANG=en|tr, CREAPS_DATA_DIR)
-///   --livetest=folder     Mac only: quarantine mark, Gatekeeper's answer, signature, closing and reopening a real app, Trash
+///   --livetest=folder --testapp=folder   Mac only: quarantine mark, Gatekeeper's answer, signature, closing and reopening a real app, Trash.
+///                         testapp: this test build published as one file, as package.sh does (the app that gets installed, closed, replaced)
 ///   --paneltest           Mac only, needs a desktop: a click on the menu bar icon opens the panel
 /// </summary>
 static class MacTests
@@ -30,7 +31,7 @@ static class MacTests
         code = 0; string V(string k) => args.FirstOrDefault(a => a.StartsWith(k))?[k.Length..];
         if (args.Contains("--paneltest")) { code = PanelTest(); return true; }
         Action<string> run = null; string dir = null;
-        if ((dir = V("--enginetest=")) != null) run = Engine; else if ((dir = V("--shots=")) != null) run = Shots; else if ((dir = V("--livetest=")) != null) run = Live;
+        if ((dir = V("--enginetest=")) != null) run = Engine; else if ((dir = V("--shots=")) != null) run = Shots; else if ((dir = V("--livetest=")) != null) run = d => LiveWithLoop(d, V("--testapp="));
         if (run == null) return false;
         Console.OutputEncoding = Encoding.UTF8;
         if (Environment.GetEnvironmentVariable("CREAPS_DATA_DIR") is not { Length: > 0 }) { Console.WriteLine("Set CREAPS_DATA_DIR to a test folder first."); code = 2; return true; }
@@ -163,7 +164,7 @@ static class MacTests
         string apps = Path.Combine(box, "Applications");
         Directory.CreateDirectory(apps);
         Sys.AppFolders = new[] { apps, Path.Combine(box, "home", "Applications") }; Sys.Library = Path.Combine(box, "home", "Library"); Sys.TestTrash = Path.Combine(box, "Trash");
-        Sys.TestNeedsApproval = _ => false;
+        Sys.TestNeedsApproval = _ => false; Sys.TestOpen = _ => true;
     }
 
     static void Engine(string box)
@@ -416,37 +417,85 @@ static class MacTests
 
     // ---------- on a real Mac ----------
 
-    static void Live(string box)
+    /// <summary>The Hub closes apps from a worker while its main thread runs the system's loop; AppKit relies on that loop.</summary>
+    static void LiveWithLoop(string box, string testApp)
     {
         if (!Mac) { Check("needs a Mac", false); return; }
-        Sandbox(box); Sys.TestNeedsApproval = null; Sys.TestTrash = null; string apps = Sys.AppFolders[0];
+        if (testApp == null || !File.Exists(Path.Combine(testApp, "CreapsHub"))) { Check("--testapp: a published test build", false, testApp); return; }
+        Native.LoadAppKit(); Native.Send(Native.objc_getClass("NSApplication"), Native.Sel("sharedApplication"));
+        var t = Task.Run(() => Live(box, Path.GetFullPath(testApp)));
+        while (!t.IsCompleted) { Native.RunLoop(0.05); Thread.Sleep(5); }
+        foreach (var l in File.ReadLines(Path.Combine(Paths.Root, "hub.log")).Where(l => l.Contains("] close:"))) Console.WriteLine("  log  " + l);
+        t.GetAwaiter().GetResult();
+    }
+
+    static void Live(string box, string testApp)
+    {
+        Sandbox(box); Sys.TestNeedsApproval = null; Sys.TestTrash = null; Sys.TestOpen = null; string apps = Sys.AppFolders[0];
         Console.WriteLine(Environment.OSVersion + " " + MacPackages.Arch + ", " + Sys.Tool("/usr/sbin/spctl", 10_000, "--status").output.Trim());
-        // a real little app (AppleScript applet that stays open)
-        string Applet(string version)
+        // the Hub's own test build under another name: an app made, packed and signed like every Creaps app
+        string Quitter(string version)
         {
-            var d = Path.Combine(box, "make", version); Directory.CreateDirectory(d); var app = Path.Combine(d, "Applet.app");
-            var (x, o) = Sys.Tool("/usr/bin/osacompile", 60_000, "-s", "-o", app, "-e", "on idle", "-e", "return 60", "-e", "end idle"); if (x != 0) throw new InvalidOperationException(o);
-            var pl = Path.Combine(app, "Contents", "Info.plist");
-            foreach (var (k, v) in new[] { ("CFBundleIdentifier", "Creaps.Applet"), ("CFBundleShortVersionString", version), ("LSUIElement", "1") }) { Sys.Tool("/usr/bin/plutil", 10_000, "-remove", k, pl); Sys.Tool("/usr/bin/plutil", 10_000, "-insert", k, "-string", v, pl); }
-            Sys.Tool("/usr/bin/xattr", 10_000, "-cr", app); Sign(app); return app;
+            var app = Path.Combine(box, "make", version, "Quitter.app"); var bin = Path.Combine(app, "Contents", "MacOS"); Directory.CreateDirectory(bin);
+            foreach (var f in Directory.GetFiles(testApp)) if (Path.GetExtension(f) is "" or ".dylib") File.Copy(f, Path.Combine(bin, Path.GetFileName(f)));
+            File.WriteAllText(Path.Combine(app, "Contents", "Info.plist"), Plist("Creaps.Quitter", version, "CreapsHub"));
+            foreach (var f in Directory.GetFiles(bin, "*.dylib")) Sign(f);
+            Sign(app); return app;
         }
-        MacInstaller.Staged Stage(string v, string dir) { var z = Path.Combine(box, "dl" + v, "p.zip"); Directory.CreateDirectory(Path.GetDirectoryName(z)); File.WriteAllBytes(z, Zip(Applet(v))); return MacInstaller.Stage(z, "Creaps.Applet", "Applet", v, dir); }
-        var bundle = Path.Combine(apps, "Applet.app");
-        MacInstaller.Swap(Stage("1.0", null), "Creaps.Applet"); var mark = Native.GetQuarantine(bundle);
+        MacInstaller.Staged Stage(string v, string dir) { var z = Path.Combine(box, "dl" + v, "p.zip"); Directory.CreateDirectory(Path.GetDirectoryName(z)); File.WriteAllBytes(z, Zip(Quitter(v))); return MacInstaller.Stage(z, "Creaps.Quitter", "Quitter", v, dir); }
+        var bundle = Path.Combine(apps, "Quitter.app"); var data = Path.Combine(box, "data");
+        // opened without the mark, as after the user's permission
+        List<Restart.Running> Start(params string[] more)
+        {
+            Sys.Tool("/usr/bin/xattr", 10_000, "-dr", "com.apple.quarantine", bundle);
+            Check("opens " + string.Join(" ", more), Sys.Open(bundle, new[] { "--minimized", "--data=" + data }.Concat(more).ToArray()));
+            List<Restart.Running> l = null; SpinWait.SpinUntil(() => { Thread.Sleep(50); return (l = Restart.Snapshot(bundle)) is { Count: > 0 }; }, 30_000);
+            return l ?? new();
+        }
+        bool Launched(int pid) => SpinWait.SpinUntil(() => { Thread.Sleep(100); return Native.FinishedLaunching(pid); }, 30_000);
+
+        MacInstaller.Swap(Stage("1.0", null), "Creaps.Quitter"); var mark = Native.GetQuarantine(bundle);
         Check("installed app carries the downloaded mark", mark?.StartsWith("0181;") == true && Native.GetQuarantine(AppBundle.Read(bundle).ExecutablePath) != null, mark);
         Check("the mark doesn't break the signature", Sys.SignatureProblem(bundle) == null, Sys.SignatureProblem(bundle));
         var assess = Sys.Tool("/usr/sbin/spctl", 30_000, "--assess", "--type", "execute", "-v", bundle); Console.WriteLine("Gatekeeper says: " + assess.exit + " " + assess.output.Trim());
         if (Sys.Tool("/usr/sbin/spctl", 10_000, "--status").output.Contains("disabled")) Console.WriteLine("SKIP  Gatekeeper is off on this Mac: whether it asks before the first opening");
         else Check("macOS will ask before the first opening", Sys.NeedsApproval(bundle, wait: true));
-        // the test's own app: opened without the mark, as after the user's permission
-        Sys.Tool("/usr/bin/xattr", 10_000, "-dr", "com.apple.quarantine", bundle);
-        Check("opens", Sys.Open(bundle, new[] { "--tray" })); for (int i = 0; i < 60 && Restart.Snapshot(bundle).Count == 0; i++) Thread.Sleep(250);
-        var running = Restart.Snapshot(bundle); Check("found running, with its arguments", running.Count == 1 && running[0].Args.Contains("--tray"), string.Join(" | ", running.Select(r => r.Exe + " " + r.Args)));
-        var next = Stage("2.0", apps); var sw = Stopwatch.StartNew(); Check("asked to quit, it closes", Restart.Close(bundle), sw.ElapsedMilliseconds + " ms");
-        MacInstaller.Swap(next, "Creaps.Applet"); Check("replaced", VersionAt(apps, "Applet") == "2.0" && Directory.GetDirectories(apps, ".*").Length == 0);
+
+        // an open app: asked, closes, is replaced
+        var running = Start(); Check("found running, with its arguments", running.Count == 1 && running[0].Args.Contains("--minimized"), string.Join(" | ", running.Select(r => r.Exe + " " + r.Args)));
+        Check("it has finished starting", running.Count == 1 && Launched(running[0].Pid));
+        var next = Stage("2.0", apps); var sw = Stopwatch.StartNew(); bool closed = Restart.Close(bundle); Check("asked to quit, it closes", closed, sw.ElapsedMilliseconds + " ms");
+        Check("it quit by itself, it wasn't ended", File.Exists(Path.Combine(data, "quit.txt")));
+        if (closed) { MacInstaller.Swap(next, "Creaps.Quitter"); Check("replaced", VersionAt(apps, "Quitter") == "2.0" && Directory.GetDirectories(apps, ".*").Length == 0); }
+        // asked in the very moment it starts
+        File.Delete(Path.Combine(data, "quit.txt")); running = Start(); sw.Restart(); Check("asked while it is still starting, it closes too", running.Count == 1 && Restart.Close(bundle), sw.ElapsedMilliseconds + " ms"); Check("  by itself", File.Exists(Path.Combine(data, "quit.txt")));
+        // an app that answers "not now" (unsaved work)
+        running = Start("--asks"); int pid = running.Count == 1 ? running[0].Pid : 0; Check("  has finished starting", Launched(pid)); sw.Restart();
+        Check("an app that doesn't want to quit is left alone", pid > 0 && !Restart.Close(bundle, 8) && Restart.Snapshot(bundle) is { Count: 1 } still && still[0].Pid == pid && File.Exists(Path.Combine(data, "asked.txt")), sw.ElapsedMilliseconds + " ms");
+        try { using var p = Process.GetProcessById(pid); p.Kill(); p.WaitForExit(10_000); } catch (Exception e) { Console.WriteLine("  cleanup: " + e.Message); }   // the test's own app
+
         Check("moves to the Trash", Sys.Trash(bundle) is var why && why == null && !Directory.Exists(bundle), why);
-        Check("processor", MacPackages.Arch == (Sys.Tool("/usr/bin/uname", 5000, "-m").output.Trim() == "arm64" ? "arm64" : "x64"), MacPackages.Arch);
+        Check("processor", MacPackages.Arch == (Sys.Tool("/usr/sbin/sysctl", 5000, "-n", "hw.optional.arm64").output.Trim() == "1" ? "arm64" : "x64"), MacPackages.Arch);
+        AppletNote(box);
     }
+
+    /// <summary>Not a check: how an AppleScript applet (no Creaps app is one) answers the same request. It stayed open in the first run.</summary>
+    static void AppletNote(string box)
+    {
+        try
+        {
+            var app = Path.Combine(box, "Applet.app"); Sys.Tool("/usr/bin/osacompile", 60_000, "-s", "-o", app, "-e", "on idle", "-e", "return 60", "-e", "end idle");
+            Sys.Open(app); if (!SpinWait.SpinUntil(() => { Thread.Sleep(100); return Restart.Snapshot(app) is { Count: > 0 }; }, 15_000)) { Console.WriteLine("NOTE  the applet didn't start"); return; }
+            int pid = Restart.Snapshot(app)[0].Pid; Thread.Sleep(3000);
+            var answer = Native.AskToQuit(pid, true, out var state); bool gone = SpinWait.SpinUntil(() => { Thread.Sleep(100); return !Restart.IsRunning(app); }, 8000);
+            Console.WriteLine("NOTE  AppleScript applet: " + answer + ", " + state + (gone ? ", closed" : ", still open; ps: " + Sys.Tool("/bin/ps", 5000, "-o", "pid=,stat=,wchan=,comm=", "-p", pid.ToString()).output.Trim()));
+            if (!gone) { using var p = Process.GetProcessById(pid); p.Kill(); }
+        }
+        catch (Exception e) { Console.WriteLine("NOTE  applet: " + e.Message); }
+    }
+
+    /// <summary>Lets the running app's own loop go on for a while.</summary>
+    static void Pump2(double seconds) { var f = new DispatcherFrame(); DispatcherTimer.RunOnce(() => f.Continue = false, TimeSpan.FromSeconds(seconds)); Dispatcher.UIThread.PushFrame(f); }
 
     static int PanelTest()
     {
@@ -455,6 +504,20 @@ static class MacTests
         AppBuilder.Configure<App>().UsePlatformDetect().With(new MacOSPlatformOptions { ShowInDock = false }).AfterSetup(_ => DispatcherTimer.RunOnce(() =>
         {
             var policy = (long)Native.Send(Native.Send(Native.objc_getClass("NSApplication"), Native.Sel("sharedApplication")), Native.Sel("activationPolicy")); Console.WriteLine((policy == 1 ? "PASS" : "FAIL") + "  started in the menu bar only: no Dock icon  [" + policy + "]"); policyOk = policy == 1;
+            // the window: are the system's buttons in line with the logo, and can the Hub's own buttons in the bar still be clicked?
+            App.OpenHub(); DispatcherTimer.RunOnce(() =>
+            {
+                var w = (Application.Current.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime).Windows.OfType<MainWindow>().First(); var gear = w.FindControl<Button>("SettingsButton"); var g = gear.TranslatePoint(new Point(20, 16), w).Value;
+                foreach (var when in new[] { "opened", "resized" })
+                {
+                    if (when == "resized") { w.Width = 1100; w.Height = 700; Pump2(1); g = gear.TranslatePoint(new Point(20, 16), w).Value; }
+                    var (bx, by, hit) = Native.WindowButtonPlace(w.TryGetPlatformHandle().Handle, g.X, g.Y); bool fine = Math.Abs(by - 32) <= 2 && bx is > 15 and < 45, reach = hit.StartsWith("Avn"); if (!fine || !reach) policyOk = false;
+                    Console.WriteLine((fine ? "PASS" : "FAIL") + $"  {when}: window buttons in line with the logo  [{bx:0},{by:0}]"); Console.WriteLine((reach ? "PASS" : "FAIL") + $"  {when}: the settings button can be reached  [{hit}]");
+                    Sys.Tool("/usr/sbin/screencapture", 20_000, "-x", Path.Combine(Paths.Root, "window-" + when + ".png"));
+                }
+                w.ToMenuBar();
+            }, TimeSpan.FromSeconds(3));
+            DispatcherTimer.RunOnce(() => {
             StatusItem.Show(); var (native, x, y) = StatusItem.TestClick();
             Console.WriteLine($"native={native} icon at {x:0},{y:0}");
             DispatcherTimer.RunOnce(() =>
@@ -463,6 +526,7 @@ static class MacTests
                 bool good = native && p != null && Math.Abs(p.Position.Y - y) < 40 && y is > 10 and < 80; Console.WriteLine((good ? "PASS" : "FAIL") + "  the panel opens under the menu bar icon  [" + p?.Position + "]"); code = good && policyOk ? 0 : 1;
                 Sys.Tool("/usr/sbin/screencapture", 20_000, "-x", Path.Combine(Paths.Root, "panel.png")); Environment.Exit(code);
             }, TimeSpan.FromSeconds(3));
+            }, TimeSpan.FromSeconds(12));
         }, TimeSpan.FromSeconds(6))).StartWithClassicDesktopLifetime(new[] { "--minimized" });
         return code;
     }
@@ -492,6 +556,20 @@ static class MacTests
         void Click(Control c) { var p = c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), w).Value; w.MouseMove(p); w.MouseDown(p, MouseButton.Left); w.MouseUp(p, MouseButton.Left); Pump(0.4); }
         void Esc() { w.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null); Pump(0.4); }
 
+        foreach (var (size, weight) in new[] { (11.5, Avalonia.Media.FontWeight.Normal), (13, Avalonia.Media.FontWeight.SemiBold), (14, Avalonia.Media.FontWeight.SemiBold), (26, Avalonia.Media.FontWeight.SemiBold), (30, Avalonia.Media.FontWeight.Bold) })
+        {
+            // the highest coloured row of a text, as the window draws it
+            int Top(string s)
+            {
+                var box2 = new Border { Background = Avalonia.Media.Brushes.Black, Padding = new Thickness(0, 20), Child = new TextBlock { Text = s, FontSize = size, FontWeight = weight, Foreground = Avalonia.Media.Brushes.White } };
+                var tw = new Window { Width = 200, Height = 120, Content = box2, Background = Avalonia.Media.Brushes.Black }; tw.Show(); Pump(0.1);
+                using var f = tw.CaptureRenderedFrame(); int wpx = f.PixelSize.Width, hpx = f.PixelSize.Height; var px = new byte[wpx * hpx * 4];
+                unsafe { fixed (byte* p = px) f.CopyPixels(new PixelRect(0, 0, wpx, hpx), (IntPtr)p, px.Length, wpx * 4); }
+                tw.Close(); for (int i = 0; i < px.Length; i += 4) if (px[i] > 70) return i / 4 / wpx; return -1;
+            }
+            int o = Top("O"), dots = Top("Ö"), i1 = Top("I"), i2 = Top("İ");
+            Check($"dots of Ö and İ are whole at {size}", o - dots >= size * 0.12 && i1 - i2 >= size * 0.12, $"{o - dots}, {i1 - i2} rows above the letter");
+        }
         Shot("01-home");
         w.MouseMove(w.Hub.Cards.CardOf(App_("Cutline")).TranslatePoint(new Point(60, 60), w).Value); Shot("02-home-hover"); w.MouseMove(new Point(700, 90));
         App_("Cutline").Phase = Phase.Downloading; App_("Cutline").Progress = 0.38; App_("Painter").Phase = Phase.Installing; App_("Painter").Progress = 0.8; App_("Capture").Phase = Phase.Queued; App_("Alchemy").MessageIsError = true; App_("Alchemy").Message = L.Get("err.package");

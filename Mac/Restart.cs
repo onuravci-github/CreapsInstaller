@@ -48,28 +48,41 @@ public static class Restart
         return l;
     }
 
-    /// <summary>Asks the app to quit and waits. False when it is still open (it may be asking to save something): it is never forced.</summary>
+    /// <summary>
+    /// Asks the app to quit and waits. False when it is still open (it may be asking to save something): it is never forced.
+    /// Asked once; again only while macOS says that the question wasn't delivered.
+    /// </summary>
     public static bool Close(string bundle, int seconds = 20)
     {
 #if LOCAL_TESTS
         seconds = Math.Min(seconds, MacTests.closeSeconds);
 #endif
-        var asked = new HashSet<int>();
-        for (var end = DateTime.UtcNow.AddSeconds(seconds); ; Thread.Sleep(250))
+        var program = AppBundle.Read(bundle)?.ExecutablePath;
+        var start = DateTime.UtcNow; var end = start.AddSeconds(seconds);
+        var asked = new HashSet<int>(); string last = null;
+        for (; ; Thread.Sleep(250))
         {
             var now = Snapshot(bundle);
-            if (now is { Count: 0 }) return true;
-            if (now == null) { if (DateTime.UtcNow > end) return false; continue; }
-            bool app = false;
-            foreach (var r in now)
+            if (now is { Count: 0 }) { if (asked.Count > 0) Log.Write($"close: closed after {(DateTime.UtcNow - start).TotalSeconds:0.0} s"); return true; }
+            if (now != null)
             {
-                if (TestQuit != null) { if (asked.Add(r.Pid)) TestQuit(r); app = true; }
-                else if (asked.Contains(r.Pid)) app = true;
-                else if (Native.AskToQuit(r.Pid)) { asked.Add(r.Pid); app = true; Log.Write("close: asked " + r.Exe + " to quit"); }
+                bool main = false;
+                foreach (var r in now)
+                {
+                    // the app itself, also when macOS doesn't know it (yet): never ended by a signal
+                    if (r.Exe == program || program == null) main = true;
+                    if (asked.Contains(r.Pid)) { main = true; continue; }
+                    if (TestQuit != null) { asked.Add(r.Pid); TestQuit(r); main = true; continue; }
+                    var answer = Native.AskToQuit(r.Pid, (DateTime.UtcNow - start).TotalSeconds > seconds * 0.4, out var state);
+                    if (answer != Native.Quit.Unknown) main = true;
+                    if (answer == Native.Quit.Sent) asked.Add(r.Pid);
+                    if (r.Pid + state != last) Log.Write("close: " + r.Exe + " (" + r.Pid + "): " + state);
+                    last = r.Pid + state;
+                }
+                // the app is gone, a helper of it (no windows, nothing to save) is left
+                if (!main) foreach (var r in now) { Log.Write("close: ending the helper " + r.Exe); Native.Terminate(r.Pid); }
             }
-            // the app is gone, a helper of it (no windows, nothing to save) is left
-            if (!app) foreach (var r in now) Native.Terminate(r.Pid);
-            if (DateTime.UtcNow > end) { Log.Write("close: still open: " + string.Join(", ", now.Select(r => r.Exe))); return false; }
+            if (DateTime.UtcNow > end) { Log.Write("close: still open: " + (now == null ? "ps doesn't answer" : string.Join(", ", now.Select(r => r.Exe + " (" + r.Pid + ")")))); return false; }
         }
     }
 

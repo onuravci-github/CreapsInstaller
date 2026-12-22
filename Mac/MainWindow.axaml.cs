@@ -37,11 +37,22 @@ public partial class MainWindow : Window
         };
         // full screen: the Mac's window buttons are not there, so the logo moves to the edge
         var brand = this.FindControl<Control>("Brand");
+        SizeChanged += (_, _) => PlaceButtons(); Activated += (_, _) => PlaceButtons(); Deactivated += (_, _) => PlaceButtons(); Opened += (_, _) => PlaceButtons();
+        PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty) { PlaceButtons(); Avalonia.Threading.DispatcherTimer.RunOnce(PlaceButtons, TimeSpan.FromSeconds(1.2)); } };   // again after the full-screen animation
         PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty) brand.Margin = new Thickness(WindowState == WindowState.FullScreen ? 32 : 92, 0, 0, 0); };
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         // back from another window (Finder, System Settings, an app): see what changed
         Activated += (_, _) => { if (!model.IsBusy) model.RefreshInstalled(); };
         Opened += (_, _) => FitToScreen();
+    }
+
+    /// <summary>The system's window buttons in line with the logo (the title bar here is 64 points high).</summary>
+    void PlaceButtons()
+    {
+        void Now() { if (IsVisible && WindowState != WindowState.FullScreen && TryGetPlatformHandle() is { HandleDescriptor: "NSWindow" } h) Native.CenterWindowButtons(h.Handle, 64, 20); }
+        if (!OperatingSystem.IsMacOS()) return;
+        try { Now(); Avalonia.Threading.Dispatcher.UIThread.Post(Now, Avalonia.Threading.DispatcherPriority.Background); }   // once more after macOS has laid out its part
+        catch (Exception e) { Log.Write("window buttons: " + e.Message); }
     }
 
     /// <summary>The last size, but never larger than the screen.</summary>

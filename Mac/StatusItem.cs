@@ -21,6 +21,7 @@ public static unsafe class StatusItem
         try { if (OperatingSystem.IsMacOS()) Create(); }
         catch (Exception e) { Log.Write("menu bar: " + e); item = IntPtr.Zero; }
         if (item == IntPtr.Zero) ShowFallback();
+        Log.Write("menu bar: icon shown" + (item == IntPtr.Zero ? " (as a menu)" : ""));
     }
 
     public static void Hide()

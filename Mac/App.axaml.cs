@@ -47,6 +47,14 @@ public partial class App : Application
             // ⌘Q, macOS shutting down
             life.ShutdownRequested += (_, e) => { if (!quitting && !window.MayQuit()) e.Cancel = true; };
             life.Exit += (_, _) => StatusItem.Hide();
+#if LOCAL_TESTS
+            // the live test asks this app to quit: did it hear the question, did it leave by itself?
+            if (args.Any(a => a.StartsWith("--data=")))
+            {
+                life.ShutdownRequested += (_, e) => { File.WriteAllText(Path.Combine(Paths.Root, "asked.txt"), "x"); if (args.Contains("--asks")) e.Cancel = true; };
+                life.Exit += (_, _) => File.WriteAllText(Path.Combine(Paths.Root, "quit.txt"), "x");
+            }
+#endif
             // a click on the Dock icon, or opening the Hub again while its window is hidden
             if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime act) act.Activated += (_, e) => { if (e.Kind == ActivationKind.Reopen) window.BringToFront(); };
         }

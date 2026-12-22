@@ -28,6 +28,14 @@ public static class Ui
     }
 }
 
+/// <summary>Line height for a font size (texts that set their own keep it).</summary>
+public sealed class LineRoom : Avalonia.Data.Converters.IValueConverter
+{
+    public static readonly LineRoom I = new();
+    public object Convert(object v, Type t, object p, System.Globalization.CultureInfo c) => v is double size ? Math.Round(size * 1.38) : double.NaN;
+    public object ConvertBack(object v, Type t, object p, System.Globalization.CultureInfo c) => throw new NotSupportedException();
+}
+
 /// <summary>Menus and dialogs, drawn over the window's content. One menu and one dialog at a time.</summary>
 public sealed class Overlay : Panel
 {

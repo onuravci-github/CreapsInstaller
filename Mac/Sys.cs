@@ -71,8 +71,12 @@ public static class Sys
         catch (Exception e) { return e.Message; }
     }
 
+    /// <summary>Tests with made-up apps: nothing is really opened.</summary>
+    public static Func<string, bool> TestOpen;
+
     public static bool Open(string bundle, string[] args = null)
     {
+        if (TestOpen != null) return TestOpen(bundle);
         if (!Mac) return false;
         var l = new List<string> { bundle };
         if (args is { Length: > 0 }) { l.Add("--args"); l.AddRange(args); }

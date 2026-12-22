@@ -14,6 +14,9 @@ static class Program
     static int Main(string[] args)
     {
         if (Environment.GetEnvironmentVariable("CREAPS_DATA_DIR") is { Length: > 0 } data) Paths.Root = Path.GetFullPath(data);
+#if LOCAL_TESTS
+        if (args.FirstOrDefault(a => a.StartsWith("--data=")) is { } own) Paths.Root = own["--data=".Length..];   // opened by the live test: "open" passes no environment
+#endif
         HubSettings.Load();
         if (HubSettings.Current.Language is "en" or "tr") L.Lang = HubSettings.Current.Language;
 #if LOCAL_TESTS
