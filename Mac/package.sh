@@ -57,8 +57,13 @@ for arch in arm64 x64; do
   ln -s /Applications "$work/pack-$arch/Applications"
   # hdiutil sometimes answers "Resource busy" on build machines: try again (-ov replaces a half-made one)
   for try in 1 2 3 4 5 6; do
-    if hdiutil create -quiet -ov -volname "Creaps Hub $version" -srcfolder "$work/pack-$arch" -format UDZO "$out/$name.dmg"; then break; fi
-    if [ "$try" = 6 ]; then echo "The disk image could not be made" >&2; exit 1; fi
+    if hdiutil create -ov -volname "Creaps Hub $version" -srcfolder "$work/pack-$arch" -format UDZO "$out/$name.dmg"; then break; fi
+    if [ "$try" = 6 ]; then
+      # another way, which needs no mounted disk
+      rm -f "$out/$name.dmg" "$work/plain.dmg"
+      hdiutil makehybrid -hfs -hfs-volume-name "Creaps Hub $version" -o "$work/plain.dmg" "$work/pack-$arch" && hdiutil convert "$work/plain.dmg" -format UDZO -o "$out/$name.dmg" \
+        || { echo "The disk image could not be made" >&2; exit 1; }
+    fi
     sleep $((try * 3))
   done
 done
