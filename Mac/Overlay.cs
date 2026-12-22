@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 
 namespace Creaps.Hub;
 
@@ -66,6 +67,17 @@ public sealed class Overlay : Panel
         return false;
     }
 
+    /// <summary>
+    /// Return in a dialog presses its main button, whatever has the keyboard. Without one (removing an app) it only presses a
+    /// button chosen with Tab: never a decision by accident. False: not for the dialog.
+    /// </summary>
+    public bool Return()
+    {
+        if (menuLayer.IsVisible || !dialogLayer.IsVisible) return false;
+        if (dialogLayer.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.IsDefault) is { } main) { main.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); return true; }
+        return !(TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Button b && b is not CheckBox && b.Classes.Contains(":focus-visible"));
+    }
+
     // ---------- menus ----------
 
     void CloseMenu() { menuLayer.IsVisible = false; menuLayer.Children.Clear(); menuContent = null; }
@@ -123,13 +135,13 @@ public sealed class Overlay : Panel
         if (!LoginItem.Possible)
         {
             login.IsEnabled = false;
-            var why = Ui.Text(L.Get("settings.place"), 11.5, "Text3", wrap: true); why.Margin = new Thickness(38, -4, 8, 6); l.Children.Add(why);
+            var why = Ui.Text(L.Get("settings.place"), 12, "Text3", wrap: true); why.Margin = new Thickness(38, -4, 8, 6); l.Children.Add(why);
         }
         l.Children.Add(MenuRow(Tick(s.KeepInMenuBar), L.Get("trayOnClose"), () => { s.KeepInMenuBar = !s.KeepInMenuBar; s.Save(); App.ShowStatusItem(s.KeepInMenuBar); }, keepOpen: true));
         l.Children.Add(MenuRow("\uE774", L.Get("language"), () => model.LangCommand.Execute(null), keepOpen: true));
         l.Children.Add(Line());
         l.Children.Add(MenuRow("\uEA18", L.Get("settings.why"), ShowWhy));
-        var v = Ui.Text("Creaps Hub " + HubInfo.Version, 11.5, "Text3"); v.Margin = new Thickness(38, 6, 8, 6); l.Children.Add(v);
+        var v = Ui.Text("Creaps Hub " + HubInfo.Version, 12, "Text3"); v.Margin = new Thickness(38, 6, 8, 6); l.Children.Add(v);
         return l;
     });
 
@@ -175,15 +187,16 @@ public sealed class Overlay : Panel
         foreach (var (label, kind, run) in d.Buttons)
         {
             var b = Ui.Button(label, kind, () => { if (run() && model.Dialog == d) model.Dialog = null; });
-            b.Margin = new Thickness(10, 0, 0, 0); b.MinWidth = 84; buttons.Children.Add(b);
+            b.Margin = new Thickness(10, 0, 0, 0); b.MinWidth = 84; b.IsDefault = kind == "primary"; buttons.Children.Add(b);
             if (focus == null || kind == "primary") focus = b;   // never the dangerous one
         }
         Add(buttons, 24);
         dialogLayer.Children.Add(new Border
         {
-            MaxWidth = 540, MinWidth = 380, Margin = new Thickness(24), Padding = new Thickness(26, 24), CornerRadius = new CornerRadius(16), Background = Ui.Res("Card"), BorderBrush = Ui.Res("Line2"), BorderThickness = new Thickness(1),
+            MaxWidth = 540, MinWidth = 380, Margin = new Thickness(24), CornerRadius = new CornerRadius(16), Background = Ui.Res("Card"), BorderBrush = Ui.Res("Line2"), BorderThickness = new Thickness(1),
             BoxShadow = BoxShadows.Parse("0 18 50 0 #B3000000"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            Child = new ScrollViewer { Content = col, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled },
+            // the padding is inside the scrolling part: room for the glow and the focus ring of the buttons
+            Child = new ScrollViewer { Content = new Border { Padding = new Thickness(26, 24), Child = col }, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled },
         });
         Avalonia.Threading.Dispatcher.UIThread.Post(() => focus?.Focus(NavigationMethod.Unspecified));
     }

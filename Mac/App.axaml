@@ -12,7 +12,7 @@
     <SolidColorBrush x:Key="Hover" Color="#2F333D"/>
     <SolidColorBrush x:Key="Text1" Color="#E7E9EE"/>
     <SolidColorBrush x:Key="Text2" Color="#959BA8"/>
-    <SolidColorBrush x:Key="Text3" Color="#717784"/>
+    <SolidColorBrush x:Key="Text3" Color="#848A97"/>
     <SolidColorBrush x:Key="Tint" Color="#2A3352"/>
     <SolidColorBrush x:Key="TintText" Color="#A9B8FF"/>
     <LinearGradientBrush x:Key="Accent" StartPoint="0%,0%" EndPoint="100%,70%">
@@ -21,6 +21,49 @@
     <SolidColorBrush x:Key="Warn" Color="#F5B451"/>
     <SolidColorBrush x:Key="Error" Color="#FF8A8F"/>
     <SolidColorBrush x:Key="Danger" Color="#C9414D"/>
+
+    <!-- a rounded thumb, no arrows, no visible track (the same as in Cutline) -->
+    <ControlTheme x:Key="ScrollThumb" TargetType="Thumb">
+      <Setter Property="Template"><ControlTemplate><Border Name="b" CornerRadius="4" Background="#3A3F4A" Margin="1"/></ControlTemplate></Setter>
+      <Style Selector="^:pointerover /template/ Border#b"><Setter Property="Background" Value="#525967"/></Style>
+      <Style Selector="^:pressed /template/ Border#b"><Setter Property="Background" Value="{DynamicResource Accent}"/></Style>
+    </ControlTheme>
+    <ControlTheme x:Key="ScrollPage" TargetType="RepeatButton">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template"><ControlTemplate><Border Background="Transparent"/></ControlTemplate></Setter>
+    </ControlTheme>
+    <ControlTheme x:Key="{x:Type ScrollBar}" TargetType="ScrollBar">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="AllowAutoHide" Value="False"/>
+      <Style Selector="^:vertical">
+        <Setter Property="Width" Value="10"/>
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Grid Background="{TemplateBinding Background}">
+              <Track Name="PART_Track" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}" DeferThumbDrag="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}" Orientation="Vertical" IsDirectionReversed="True">
+                <Track.DecreaseButton><RepeatButton Name="PART_PageUpButton" Theme="{StaticResource ScrollPage}"/></Track.DecreaseButton>
+                <Track.IncreaseButton><RepeatButton Name="PART_PageDownButton" Theme="{StaticResource ScrollPage}"/></Track.IncreaseButton>
+                <Thumb Theme="{StaticResource ScrollThumb}" MinHeight="24"/>
+              </Track>
+            </Grid>
+          </ControlTemplate>
+        </Setter>
+      </Style>
+      <Style Selector="^:horizontal">
+        <Setter Property="Height" Value="10"/>
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Grid Background="{TemplateBinding Background}">
+              <Track Name="PART_Track" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}" DeferThumbDrag="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}" Orientation="Horizontal">
+                <Track.DecreaseButton><RepeatButton Name="PART_PageUpButton" Theme="{StaticResource ScrollPage}"/></Track.DecreaseButton>
+                <Track.IncreaseButton><RepeatButton Name="PART_PageDownButton" Theme="{StaticResource ScrollPage}"/></Track.IncreaseButton>
+                <Thumb Theme="{StaticResource ScrollThumb}" MinWidth="24"/>
+              </Track>
+            </Grid>
+          </ControlTemplate>
+        </Setter>
+      </Style>
+    </ControlTheme>
   </Application.Resources>
 
   <Application.Styles>
@@ -29,7 +72,7 @@
     </FluentTheme>
 
     <Style Selector="Window"><Setter Property="Background" Value="{StaticResource WindowBg}"/><Setter Property="Foreground" Value="{StaticResource Text1}"/><Setter Property="FontSize" Value="13"/></Style>
-    <!-- the Mac font's own line is so tight that the dots of Ö, Ü and İ are cut off -->
+    <!-- room for the dots of Ö, Ü and İ above the letters -->
     <Style Selector=":is(TextBlock)"><Setter Property="LineHeight" Value="{Binding $self.FontSize, Converter={x:Static h:LineRoom.I}}"/></Style>
     <Style Selector="ToolTip"><Setter Property="Background" Value="{StaticResource Line}"/><Setter Property="Foreground" Value="{StaticResource Text1}"/><Setter Property="BorderBrush" Value="{StaticResource Line2}"/><Setter Property="FontSize" Value="12"/><Setter Property="MaxWidth" Value="420"/></Style>
 
@@ -43,7 +86,11 @@
       <Setter Property="Padding" Value="18,0"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Cursor" Value="Hand"/>
+      <!-- a Mac keeps the arrow over buttons; said here because buttons on a card would take over its hand -->
+      <Setter Property="Cursor" Value="Arrow"/>
+      <!-- otherwise the glow of the main buttons is cut off at their edge -->
+      <Setter Property="ClipToBounds" Value="False"/>
+      <Setter Property="FocusAdorner"><FocusAdornerTemplate><Border Margin="-3" BorderBrush="#8F8BFF" BorderThickness="2" CornerRadius="20"/></FocusAdornerTemplate></Setter>
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
       <Setter Property="Template">
         <ControlTemplate>
@@ -67,21 +114,21 @@
     <Style Selector="Button.primary /template/ Border#bg"><Setter Property="BoxShadow" Value="0 5 14 -3 #667A6CFF"/></Style>
     <Style Selector="Button.primary:pointerover /template/ Border#shade"><Setter Property="Opacity" Value="0.1"/></Style>
     <Style Selector="Button.danger"><Setter Property="Background" Value="{StaticResource Danger}"/><Setter Property="Foreground" Value="White"/></Style>
-    <Style Selector="Button.chrome"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#8C8C96"/><Setter Property="CornerRadius" Value="8"/><Setter Property="Width" Value="40"/><Setter Property="Height" Value="32"/><Setter Property="Padding" Value="0"/></Style>
+    <Style Selector="Button.chrome"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#B4B9C4"/><Setter Property="CornerRadius" Value="8"/><Setter Property="Width" Value="40"/><Setter Property="Height" Value="36"/><Setter Property="Padding" Value="0"/><Setter Property="FocusAdorner"><FocusAdornerTemplate><Border Margin="-3" BorderBrush="#8F8BFF" BorderThickness="2" CornerRadius="11"/></FocusAdornerTemplate></Setter></Style>
     <Style Selector="Button.chrome:pointerover"><Setter Property="Background" Value="{StaticResource Hover}"/><Setter Property="Foreground" Value="{StaticResource Text1}"/></Style>
-    <Style Selector="Button.more"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource Text2}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Width" Value="34"/><Setter Property="Padding" Value="0"/></Style>
+    <Style Selector="Button.more"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource Text1}"/><Setter Property="BorderBrush" Value="#3A3F4C"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Width" Value="34"/><Setter Property="Padding" Value="0"/></Style>
     <Style Selector="Button.more:pointerover"><Setter Property="Background" Value="{StaticResource Line}"/><Setter Property="Foreground" Value="{StaticResource Text1}"/></Style>
-    <Style Selector="Button.back"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource Text2}"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Height" Value="36"/><Setter Property="Padding" Value="10,0,14,0"/><Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="Normal"/></Style>
-    <Style Selector="Button.back:pointerover"><Setter Property="Background" Value="{StaticResource CardHover}"/></Style>
-    <Style Selector="Button.big"><Setter Property="Height" Value="44"/><Setter Property="CornerRadius" Value="22"/><Setter Property="FontSize" Value="14.5"/><Setter Property="Padding" Value="30,0"/></Style>
+    <Style Selector="Button.back"><Setter Property="Background" Value="{StaticResource Card}"/><Setter Property="BorderBrush" Value="{StaticResource Line2}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="20"/><Setter Property="Height" Value="40"/><Setter Property="Padding" Value="12,0,18,0"/><Setter Property="FontSize" Value="15"/><Setter Property="FocusAdorner"><FocusAdornerTemplate><Border Margin="-3" BorderBrush="#8F8BFF" BorderThickness="2" CornerRadius="23"/></FocusAdornerTemplate></Setter></Style>
+    <Style Selector="Button.back:pointerover"><Setter Property="Background" Value="{StaticResource Hover}"/></Style>
+    <Style Selector="Button.big"><Setter Property="Height" Value="44"/><Setter Property="CornerRadius" Value="22"/><Setter Property="FontSize" Value="14.5"/><Setter Property="Padding" Value="30,0"/><Setter Property="FocusAdorner"><FocusAdornerTemplate><Border Margin="-3" BorderBrush="#8F8BFF" BorderThickness="2" CornerRadius="25"/></FocusAdornerTemplate></Setter></Style>
     <Style Selector="Button.more.big"><Setter Property="Width" Value="44"/><Setter Property="Padding" Value="0"/></Style>
-    <Style Selector="Button.tab"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource Text2}"/><Setter Property="CornerRadius" Value="0"/><Setter Property="FontSize" Value="14"/><Setter Property="Height" Value="32"/><Setter Property="Padding" Value="0,0,0,10"/><Setter Property="Margin" Value="0,0,24,0"/></Style>
+    <Style Selector="Button.tab"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource Text2}"/><Setter Property="CornerRadius" Value="0"/><Setter Property="FontSize" Value="14"/><Setter Property="Height" Value="32"/><Setter Property="Padding" Value="0,0,0,10"/><Setter Property="Margin" Value="0,0,24,0"/><Setter Property="FocusAdorner"><FocusAdornerTemplate><Border Margin="-6,-3,-6,3" BorderBrush="#8F8BFF" BorderThickness="2" CornerRadius="6"/></FocusAdornerTemplate></Setter></Style>
     <Style Selector="Button.tab:pointerover, Button.tab.on"><Setter Property="Foreground" Value="{StaticResource Text1}"/></Style>
     <Style Selector="Button.tab:pointerover /template/ Border#shade, Button.tab:pressed /template/ Border#shade"><Setter Property="Opacity" Value="0"/></Style>
     <!-- rows of the menus and the menu bar panel -->
-    <Style Selector="Button.row"><Setter Property="Background" Value="Transparent"/><Setter Property="CornerRadius" Value="8"/><Setter Property="Height" Value="36"/><Setter Property="Padding" Value="10,0"/><Setter Property="FontWeight" Value="Normal"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Left"/></Style>
+    <Style Selector="Button.row"><Setter Property="Background" Value="Transparent"/><Setter Property="CornerRadius" Value="8"/><Setter Property="Height" Value="36"/><Setter Property="Padding" Value="10,0"/><Setter Property="FontWeight" Value="Normal"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="FocusAdorner"><FocusAdornerTemplate><Border Margin="-3" BorderBrush="#8F8BFF" BorderThickness="2" CornerRadius="11"/></FocusAdornerTemplate></Setter></Style>
     <Style Selector="Button.row:pointerover"><Setter Property="Background" Value="{StaticResource Hover}"/></Style>
-    <Style Selector="Button.tile"><Setter Property="Background" Value="Transparent"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Width" Value="78"/><Setter Property="Height" Value="78"/><Setter Property="Margin" Value="3"/><Setter Property="Padding" Value="0"/><Setter Property="FontWeight" Value="Normal"/><Setter Property="FontSize" Value="11.5"/><Setter Property="Foreground" Value="#C9CDD6"/></Style>
+    <Style Selector="Button.tile"><Setter Property="Background" Value="Transparent"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Width" Value="78"/><Setter Property="Height" Value="78"/><Setter Property="Margin" Value="3"/><Setter Property="Padding" Value="0"/><Setter Property="FontWeight" Value="Normal"/><Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="#C9CDD6"/><Setter Property="FocusAdorner"><FocusAdornerTemplate><Border Margin="-3" BorderBrush="#8F8BFF" BorderThickness="2" CornerRadius="13"/></FocusAdornerTemplate></Setter></Style>
     <Style Selector="Button.tile:pointerover"><Setter Property="Background" Value="#23262E"/><Setter Property="Foreground" Value="{StaticResource Text1}"/></Style>
 
     <!-- a slim bar in the Creaps colours -->

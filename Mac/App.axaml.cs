@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 
@@ -32,7 +33,7 @@ public partial class App : Application
             var model = new HubModel(LoadCatalog());
             window = new MainWindow(model);
             if (HubSettings.Current is { Width: >= 900, Height: >= 560 } s) { window.Width = s.Width; window.Height = s.Height; }
-            L.Changed += () => { HubSettings.Current.Language = L.Lang; HubSettings.Current.Save(); SetupMenu(); };
+            L.Changed += () => { HubSettings.Current.Language = L.Lang; HubSettings.Current.Save(); NameMenu(); };
             LoginItem.AtStart();
             model.Start();
 
@@ -58,6 +59,7 @@ public partial class App : Application
             // a click on the Dock icon, or opening the Hub again while its window is hidden
             if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime act) act.Activated += (_, e) => { if (e.Kind == ActivationKind.Reopen) window.BringToFront(); };
         }
+        Dispatcher.UIThread.Post(NameMenu);   // Avalonia has added its own items by now
         base.OnFrameworkInitializationCompleted();
     }
 
@@ -70,16 +72,36 @@ public partial class App : Application
     /// <summary>The app's own menu at the top left of the screen. The same items stay; only their texts change with the language.</summary>
     void SetupMenu()
     {
-        if (menuItems == null)
+        NativeMenuItem Item(string key, KeyGesture gesture, Action click)
         {
-            menuItems = new[] { new NativeMenuItem(), new NativeMenuItem() };
-            menuItems[0].Click += (_, _) => { window?.BringToFront(); window?.ShowSettings(); };
-            menuItems[1].Click += (_, _) => { window?.BringToFront(); HubModel.Current?.CheckNow(); };
-            NativeMenu.SetMenu(this, new NativeMenu { menuItems[0], menuItems[1] });
+            var i = new NativeMenuItem { Gesture = gesture };
+            i.Click += (_, _) => click();
+            menuItems[key] = i; return i;
         }
-        menuItems[0].Header = L.Get("settings") + "…"; menuItems[1].Header = L.Get("tray.check");
+        NativeMenu.SetMenu(this, new NativeMenu
+        {
+            Item("bar.about", null, Native.ShowAbout),
+            new NativeMenuItemSeparator(),
+            Item("bar.settings", new KeyGesture(Key.OemComma, Command), () => { window?.BringToFront(); window?.ShowSettings(); }),
+            Item("bar.check", new KeyGesture(Key.R, Command), () => { window?.BringToFront(); HubModel.Current?.CheckNow(); }),
+        });
+        NameMenu();
     }
-    NativeMenuItem[] menuItems;
+    readonly Dictionary<string, NativeMenuItem> menuItems = new();
+    /// <summary>⌘ (Ctrl in the preview on Windows).</summary>
+    internal static readonly KeyModifiers Command = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+
+    /// <summary>Avalonia adds Services, Hide, Hide Others, Show All and Quit to the same menu, always in English: found once, then named like the rest.</summary>
+    internal void NameMenu()
+    {
+        foreach (var i in NativeMenu.GetMenu(this).Items.OfType<NativeMenuItem>())
+        {
+            string key = i.Header switch { "Services" => "bar.services", "Hide Others" => "bar.hideOthers", "Show All" => "bar.showAll", "Quit" => "bar.quit", _ => i.Header == "Hide " + Name ? "bar.hide" : null };
+            if (key == null || !menuItems.TryAdd(key, i)) continue;
+            if (key == "bar.hideOthers") i.Gesture = new KeyGesture(Key.H, KeyModifiers.Meta | KeyModifiers.Alt);   // Avalonia gives it ⌥⌘Q
+        }
+        foreach (var (key, i) in menuItems) i.Header = L.Get(key);
+    }
 
     public static void ShowStatusItem(bool on) { if (on) StatusItem.Show(); else StatusItem.Hide(); }
 

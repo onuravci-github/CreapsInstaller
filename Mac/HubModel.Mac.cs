@@ -268,8 +268,9 @@ public sealed partial class HubModel
 
     public void ShowNotInApplications()
     {
-        var d = new HubDialog { Title = L.Get("place.title"), Text = L.Get("place.text"), Steps = new[] { L.Get("place.step1"), L.Get("place.step2"), L.Get("place.step3") } };
-        d.Buttons.Add((L.Get("ok"), "primary", () => true));
+        var d = new HubDialog { Title = L.Get("place.title"), Text = L.Get("place.text"), Steps = new[] { L.Get("place.step2"), L.Get("place.step3") } };
+        d.Buttons.Add(CloseButton("later"));
+        d.Buttons.Add((L.Get("place.show"), "primary", () => { Task.Run(() => { if (SelfUpdate.Running is { } b) Sys.Reveal(Native.OriginalPlace(b)); Ui(App.Quit); }); return true; }));
         Dialog = d;
     }
 }
@@ -279,6 +280,7 @@ public sealed partial class AppItem
     /// <summary>There is something to install or open: an app that isn't on Mac yet has no buttons.</summary>
     public bool CanAct => installed != null || release != null;
     public bool ShowActions => CanAct && !Busy;
+    public string BackTip => L.Get("back.tip");
 
     /// <summary>The latest release is only for the other kind of Mac: said clearly, never installed.</summary>
     string OtherMacText

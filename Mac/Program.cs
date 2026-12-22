@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Media;
 
 namespace Creaps.Hub;
 
@@ -25,6 +26,9 @@ static class Program
 #endif
         using var single = Single.Take(Paths.Root, () => Notify.Ui(App.OpenHub), args.Contains("--updated") || args.Contains("--update-failed") ? TimeSpan.FromSeconds(20) : default);
         if (single == null) return 0;
-        return AppBuilder.Configure<App>().UsePlatformDetect().With(new MacOSPlatformOptions { ShowInDock = !args.Contains("--minimized") }).StartWithClassicDesktopLifetime(args);
+        return AppBuilder.Configure<App>().UsePlatformDetect().WithHubFont().With(new MacOSPlatformOptions { ShowInDock = !args.Contains("--minimized") }).StartWithClassicDesktopLifetime(args);
     }
+
+    /// <summary>Inter everywhere, also in the pictures of the self-tests, so they show what a Mac shows.</summary>
+    public static AppBuilder WithHubFont(this AppBuilder b) => b.WithInterFont().With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" });
 }

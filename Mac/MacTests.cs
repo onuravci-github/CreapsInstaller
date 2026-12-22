@@ -146,7 +146,7 @@ static class MacTests
 
     // ---------- engine ----------
 
-    static void Headless() => AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+    static void Headless() => AppBuilder.Configure<App>().WithHubFont().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
 
     /// <summary>Runs the app's real message loop (timers included) for a while, or until the condition holds.</summary>
     static bool Pump(double seconds, Func<bool> until = null)
@@ -501,20 +501,23 @@ static class MacTests
     {
         int code = 1; bool policyOk = false;
         var t = new Thread(() => { Thread.Sleep(90_000); Console.WriteLine("FAIL  timed out"); Environment.Exit(1); }) { IsBackground = true }; t.Start();
-        AppBuilder.Configure<App>().UsePlatformDetect().With(new MacOSPlatformOptions { ShowInDock = false }).AfterSetup(_ => DispatcherTimer.RunOnce(() =>
+        AppBuilder.Configure<App>().UsePlatformDetect().WithHubFont().With(new MacOSPlatformOptions { ShowInDock = false }).AfterSetup(_ => DispatcherTimer.RunOnce(() =>
         {
             var policy = (long)Native.Send(Native.Send(Native.objc_getClass("NSApplication"), Native.Sel("sharedApplication")), Native.Sel("activationPolicy")); Console.WriteLine((policy == 1 ? "PASS" : "FAIL") + "  started in the menu bar only: no Dock icon  [" + policy + "]"); policyOk = policy == 1;
             // the window: are the system's buttons in line with the logo, and can the Hub's own buttons in the bar still be clicked?
             App.OpenHub(); DispatcherTimer.RunOnce(() =>
             {
-                var w = (Application.Current.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime).Windows.OfType<MainWindow>().First(); var gear = w.FindControl<Button>("SettingsButton"); var g = gear.TranslatePoint(new Point(20, 16), w).Value;
+                var w = (Application.Current.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime).Windows.OfType<MainWindow>().First(); var gear = w.FindControl<Button>("SettingsButton"); var g = gear.TranslatePoint(new Point(20, 18), w).Value;
                 foreach (var when in new[] { "opened", "resized" })
                 {
-                    if (when == "resized") { w.Width = 1100; w.Height = 700; Pump2(1); g = gear.TranslatePoint(new Point(20, 16), w).Value; }
+                    if (when == "resized") { w.Width = 1100; w.Height = 700; Pump2(1); g = gear.TranslatePoint(new Point(20, 18), w).Value; }
                     var (bx, by, hit) = Native.WindowButtonPlace(w.TryGetPlatformHandle().Handle, g.X, g.Y); bool fine = Math.Abs(by - 32) <= 2 && bx is > 15 and < 45, reach = hit.StartsWith("Avn"); if (!fine || !reach) policyOk = false;
                     Console.WriteLine((fine ? "PASS" : "FAIL") + $"  {when}: window buttons in line with the logo  [{bx:0},{by:0}]"); Console.WriteLine((reach ? "PASS" : "FAIL") + $"  {when}: the settings button can be reached  [{hit}]");
                     Sys.Tool("/usr/sbin/screencapture", 20_000, "-x", Path.Combine(Paths.Root, "window-" + when + ".png"));
                 }
+                // Avalonia's own menu items: found and named, the keys left to the menu
+                var names = NativeMenu.GetMenu(Application.Current).Items.OfType<NativeMenuItem>().Where(i => i is not NativeMenuItemSeparator).Select(i => i.Header).ToArray(); bool named = new[] { "services", "hide", "hideOthers", "showAll", "quit" }.All(k => names.Contains(L.Get("bar." + k))) && names.Length == 8 && NativeMenu.GetIsNativeMenuExported(w);
+                if (!named) policyOk = false; Console.WriteLine((named ? "PASS" : "FAIL") + "  menu bar: every item has the Hub's text  [" + string.Join(" | ", names) + "]");
                 w.ToMenuBar();
             }, TimeSpan.FromSeconds(3));
             DispatcherTimer.RunOnce(() => {
@@ -570,7 +573,9 @@ static class MacTests
             int o = Top("O"), dots = Top("Ö"), i1 = Top("I"), i2 = Top("İ");
             Check($"dots of Ö and İ are whole at {size}", o - dots >= size * 0.12 && i1 - i2 >= size * 0.12, $"{o - dots}, {i1 - i2} rows above the letter");
         }
-        Shot("01-home");
+        Check("the interface font is Inter", Avalonia.Media.FontManager.Current.TryGetGlyphTypeface(new Avalonia.Media.Typeface(w.FontFamily, weight: Avalonia.Media.FontWeight.SemiBold), out var face) && face.FamilyName.StartsWith("Inter") && face.Weight == Avalonia.Media.FontWeight.SemiBold, face?.FamilyName + " " + face?.Weight);
+        void Whole(string when) { var cut = w.Hub.Cards.GetVisualDescendants().OfType<TextBlock>().Where(t => m.Apps.Any(x => x.Description == t.Text) && t.TextLayout.TextLines.Any(l => l.HasCollapsed)).Select(t => t.Text).ToList(); Check("no description is cut off: " + when, cut.Count == 0, string.Join(" | ", cut)); }
+        Shot("01-home"); Whole("first size");
         w.MouseMove(w.Hub.Cards.CardOf(App_("Cutline")).TranslatePoint(new Point(60, 60), w).Value); Shot("02-home-hover"); w.MouseMove(new Point(700, 90));
         App_("Cutline").Phase = Phase.Downloading; App_("Cutline").Progress = 0.38; App_("Painter").Phase = Phase.Installing; App_("Painter").Progress = 0.8; App_("Capture").Phase = Phase.Queued; App_("Alchemy").MessageIsError = true; App_("Alchemy").Message = L.Get("err.package");
         m.RaiseCounts(); Shot("03-installing"); foreach (var a in m.Apps) { a.Phase = Phase.None; a.Progress = 0; a.Message = null; a.MessageIsError = false; } m.RaiseCounts();
@@ -578,8 +583,19 @@ static class MacTests
         Click(Find(b => b.Name == "TabNews")); Shot("05-whats-new"); Check("tabs work", m.WhatsNewTab); Click(Find(b => b.Name == "TabFeatures"));
         var strip = w.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("thumb") && b.IsEffectivelyVisible).ToList(); Click(strip[0]); Check("a click on a picture shows it large", m.LightboxOpen); Pump(8, () => m.LightboxItem?.Full != null); Shot("06-lightbox");
         w.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null); Pump(0.2); Check("arrow key: next picture", m.Lightbox == 1); Esc(); Check("Esc closes the picture, not the page", !m.LightboxOpen && w.Hub.PageOpen);
+        void Beside() { var at = new Point(500, 84); w.MouseDown(at, MouseButton.Left); w.MouseUp(at, MouseButton.Left); Pump(0.2); }
+        m.Lightbox = 0; Pump(0.2); Beside(); Check("a click beside the picture closes it, not the page", !m.LightboxOpen && w.Hub.PageOpen);
         Click(Find(b => b.Classes.Contains("more") && b.Classes.Contains("big"))); Shot("07-page-menu"); Esc(); Check("Esc closes the menu", !w.Overlay.IsOpen && w.Hub.PageOpen);
         App_("Tidy").Phase = Phase.Downloading; App_("Tidy").Progress = 0.5; Shot("08-page-installing"); App_("Tidy").Phase = Phase.None; App_("Tidy").Progress = 0; Esc(); Check("Esc: back to the cards", !w.Hub.PageOpen);
+        // the keys of a Mac (Ctrl stands for the command key in the preview)
+        var cmd = Mac ? RawInputModifiers.Meta : RawInputModifiers.Control; void Press(Key k, PhysicalKey ph, RawInputModifiers mod = RawInputModifiers.None) { w.KeyPress(k, mod, ph, null); Pump(0.4); }
+        foreach (var (k, ph) in new[] { (Key.Left, PhysicalKey.ArrowLeft), (Key.OemOpenBrackets, PhysicalKey.BracketLeft) }) { w.Hub.Open(App_("Tidy"), false); Press(k, ph, cmd); Check("command + " + k + ": back to the cards", !w.Hub.PageOpen); }
+        int said = 0; var question = new HubDialog { Title = "Test", Text = "Test" }; question.Buttons.Add(("No", "", () => { said = 1; return true; })); question.Buttons.Add(("Yes", "primary", () => { said = 2; return true; }));
+        m.Dialog = question; Pump(0.2); Press(Key.Tab, PhysicalKey.Tab); Find(b => b.Content as string == "No").Focus(NavigationMethod.Tab); Shot("08b-focus-ring"); Press(Key.Enter, PhysicalKey.Enter); Check("Return presses the main button, whatever has the keyboard", said == 2 && m.Dialog == null, said);
+        // the menus at the top of the screen, with the items Avalonia adds on a Mac
+        var bar = NativeMenu.GetMenu(Application.Current); if (!Mac) foreach (var h in new[] { "Services", "Hide Creaps Hub", "Hide Others", "Show All", "Quit" }) bar.Add(new NativeMenuItem(h));
+        var windowMenus = NativeMenu.GetMenu(w); string Names() => string.Join(" | ", bar.Items.Concat(windowMenus.Items).Concat(windowMenus.Items.OfType<NativeMenuItem>().SelectMany(i => i.Menu.Items)).OfType<NativeMenuItem>().Where(i => i is not NativeMenuItemSeparator).Select(i => i.Header));
+        var lang = L.Lang; foreach (var l in new[] { "en", "tr", lang }) { L.Set(l); ((App)Application.Current).NameMenu(); Check("menus are all in one language: " + l, Names() == string.Join(" | ", new[] { "about", "settings", "check", "services", "hide", "hideOthers", "showAll", "quit", "file", "window", "close", "minimize", "zoom" }.Select(k => L.Get("bar." + k))), Names()); }
         w.Hub.Open(App_("Bridge"), false); Shot("09-page-not-on-mac"); Check("not on Mac: no action buttons on the page", !w.Hub.Page.GetVisualDescendants().OfType<Button>().Any(b => b.Classes.Contains("big") && b.IsEffectivelyVisible)); w.Hub.Back(false); Pump(0.2);
         Click(Find(b => b.Classes.Contains("more") && b.DataContext == App_("Scrapbook"))); Shot("10-card-menu"); Esc();
         w.ShowSettings(); Shot("11-settings"); Esc();
@@ -587,6 +603,7 @@ static class MacTests
         m.Uninstall(App_("Tidy")); Shot("13-remove");
         var inside = new List<bool>(); for (int i = 0; i < 6; i++) { w.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null); Pump(0.05); inside.Add(w.FocusManager.GetFocusedElement() is Visual fv && fv.GetVisualAncestors().Contains(w.Overlay)); }
         Check("Tab stays inside the question", inside.All(x => x), string.Join(",", inside)); Esc();
+        m.Uninstall(App_("Tidy")); Pump(0.3); Press(Key.Enter, PhysicalKey.Enter); Check("Return never removes an app or changes the choice", m.Dialog is { Checked: false } && App_("Tidy").Installed != null && App_("Tidy").Phase == Phase.None); Esc();
         w.ShowSettings(); Pump(0.2); Click(Find(b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == L.Get("settings.why")))); Shot("14-why"); Esc();
         m.ShowNotInApplications(); Shot("15-place"); Esc();
         m.GetType().GetMethod("ShowAppManagement", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(m, new object[] { App_("Painter") }); Shot("16-app-management"); Esc();
@@ -594,7 +611,7 @@ static class MacTests
         m.ShowNotice(L.F("remove.done", "Tidy")); Shot("17-notice"); m.Notice = null;
         var panel = new PanelWindow(m); panel.Show(); Shot("18-panel", panel); panel.Close();
         foreach (var n in new[] { "Tidy", "Painter", "Scrapbook" }) Directory.Delete(Path.Combine(apps, n + ".app"), true); m.RefreshInstalled(); panel = new PanelWindow(m); panel.Show(); Shot("19-panel-empty", panel); panel.Close();
-        w.Width = 900; w.Height = 600; Pump(0.5); Shot("20-small"); w.Hub.Open(App_("Painter"), false); Shot("21-small-page"); w.Hub.Back(false);
+        w.Width = 900; w.Height = 600; Pump(0.5); Shot("20-small"); Whole("small window"); w.Hub.Open(App_("Painter"), false); Shot("21-small-page"); w.Hub.Back(false);
         var before = L.Lang; Click(Find(b => b.Command == m.LangCommand)); Check("language button changes the screen", L.Lang != before && w.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == (before == "tr" ? "Apps" : "Uygulamalar"))); Shot("22-other-language"); L.Set(before);
     }
 }

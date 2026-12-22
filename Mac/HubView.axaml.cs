@@ -31,6 +31,8 @@ public partial class HubView : UserControl
         Page.BackRequested += () => Back(true);
         Page.ScreenshotClicked += i => Model.Lightbox = i;
         this.FindControl<Button>("LightboxClose").Click += (_, _) => Model.Lightbox = -1;
+        var light = this.FindControl<Grid>("Lightbox");
+        light.PointerPressed += (_, e) => { if (e.Source == light) { Model.Lightbox = -1; e.Handled = true; } };   // beside the picture
         this.FindControl<Button>("LightboxPrev").Click += (_, _) => Step(-1);
         this.FindControl<Button>("LightboxNext").Click += (_, _) => Step(1);
         timer.Tick += (_, _) =>
@@ -79,6 +81,15 @@ public partial class HubView : UserControl
     {
         start = t; target = to01; startedAt = Environment.TickCount64;
         if (animate) timer.Start(); else { timer.Stop(); Apply(to01); }
+    }
+
+    /// <summary>⌘← and ⌘[: one step back (large picture, then page). False on the home page.</summary>
+    public bool StepBack()
+    {
+        if (Model.LightboxOpen) Model.Lightbox = -1;
+        else if (PageOpen) Back(true);
+        else return false;
+        return true;
     }
 
     public bool HandleKey(Key k)

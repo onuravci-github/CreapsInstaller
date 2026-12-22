@@ -13,9 +13,9 @@
       <TextBlock Text="{Binding AppsTitle}" FontSize="26" FontWeight="SemiBold"/>
       <TextBlock Text="{Binding Summary}" Foreground="{StaticResource Text2}" Margin="0,2,0,0"/>
     </StackPanel>
-    <ScrollViewer Name="Scroller" Grid.Row="1" Margin="-8,12,-8,0" Padding="0,0,0,20" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer Name="Scroller" Grid.Row="1" Margin="-8,12,-28,0" Padding="0,0,20,20" HorizontalScrollBarVisibility="Disabled">
       <ItemsControl Name="Items" ItemsSource="{Binding Apps}">
-        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" VerticalAlignment="Top"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate>
             <Border Classes="card" Margin="8" Height="292" VerticalAlignment="Top" CornerRadius="14" BorderThickness="1" Cursor="Hand">
@@ -40,18 +40,18 @@
                   <Panel>
                     <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <Border Background="{StaticResource Tint}" CornerRadius="9" Padding="8,1,8,2" HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="{Binding HasUpdate}">
-                      <TextBlock Text="{Binding BadgeText}" Foreground="{StaticResource TintText}" FontSize="11.5" FontWeight="SemiBold"/>
+                      <TextBlock Text="{Binding BadgeText}" Foreground="{StaticResource TintText}" FontSize="12" FontWeight="SemiBold"/>
                     </Border>
                   </Panel>
-                  <TextBlock Grid.Row="1" Text="{Binding Description}" Foreground="{StaticResource Text2}" FontSize="12.5" TextWrapping="Wrap" LineHeight="18" MaxLines="2" TextTrimming="CharacterEllipsis" Margin="0,4,4,0" VerticalAlignment="Top"/>
-                  <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Row="1" Text="{Binding Description}" Foreground="{StaticResource Text2}" FontSize="13" TextWrapping="Wrap" LineHeight="18" MaxLines="2" TextTrimming="CharacterEllipsis" Margin="0,4,4,0" VerticalAlignment="Top"/>
+                  <Grid Grid.Row="2" ColumnDefinitions="*,Auto" MinHeight="34">
                     <TextBlock Classes="status" Classes.error="{Binding StatusIsError}" Text="{Binding StatusText}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" ToolTip.Tip="{Binding StatusText}"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsInstalling}">
                       <Panel IsVisible="{Binding CanAct}">
                         <Button Classes="primary" Content="{Binding ActionText}" MinWidth="84" Command="{Binding ActionCommand}" IsVisible="{Binding ActionIsPrimary}"/>
                         <Button Content="{Binding ActionText}" MinWidth="84" Command="{Binding ActionCommand}" IsVisible="{Binding !ActionIsPrimary}"/>
                       </Panel>
-                      <Button Classes="more" Command="{Binding MoreCommand}" CommandParameter="{Binding $self}" IsVisible="{Binding CanAct}"><h:GlyphIcon Glyph="&#xE712;" Size="15"/></Button>
+                      <Button Classes="more" Command="{Binding MoreCommand}" CommandParameter="{Binding $self}" IsVisible="{Binding CanAct}"><h:GlyphIcon Glyph="&#xE712;" Size="18"/></Button>
                     </StackPanel>
                     <Button Grid.Column="1" MinWidth="84" Content="{Binding CancelText}" Command="{Binding CancelCommand}" IsVisible="{Binding CanCancel}"/>
                   </Grid>

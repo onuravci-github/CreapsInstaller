@@ -131,6 +131,24 @@ public static unsafe class Native
         });
     }
 
+    [DllImport("/System/Library/Frameworks/Security.framework/Security")] static extern IntPtr SecTranslocateCreateOriginalPathForURL(IntPtr url, IntPtr* error);
+
+    /// <summary>macOS runs a freshly downloaded app from a hidden copy ("AppTranslocation"); this is where the user has put it.</summary>
+    public static string OriginalPlace(string bundle)
+    {
+        if (!Mac || !bundle.Contains("/AppTranslocation/")) return bundle;
+        try
+        {
+            return Pool(() =>
+            {
+                LoadAppKit();
+                IntPtr error = IntPtr.Zero, url = SecTranslocateCreateOriginalPathForURL(Send(objc_getClass("NSURL"), Sel("fileURLWithPath:"), Str(bundle)), &error);
+                return url == IntPtr.Zero ? null : Marshal.PtrToStringUTF8(Send(Send(url, Sel("path")), Sel("UTF8String")));
+            }) ?? bundle;
+        }
+        catch (Exception e) { Log.Write("original place: " + e.Message); return bundle; }
+    }
+
     public enum Quit { Unknown, NotReady, Refused, Sent }
 
     /// <summary>
@@ -235,6 +253,9 @@ public static unsafe class Native
 
     /// <summary>Started at login in the menu bar: the user's window keeps the keyboard.</summary>
     public static void Deactivate() { if (Mac) Send(Send(objc_getClass("NSApplication"), Sel("sharedApplication")), Sel("deactivate")); }
+
+    /// <summary>The system's own "About" window; it takes icon and version from Info.plist.</summary>
+    public static void ShowAbout() { if (Mac) Send(Send(objc_getClass("NSApplication"), Sel("sharedApplication")), Sel("orderFrontStandardAboutPanel:"), IntPtr.Zero); }
 
     /// <summary>With the window closed to the menu bar the Hub has no Dock icon.</summary>
     public static void ShowInDock(bool show)

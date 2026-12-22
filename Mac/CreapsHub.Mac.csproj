@@ -28,6 +28,8 @@
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <!-- the interface font: without it Avalonia takes Helvetica on a Mac -->
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
   </ItemGroup>
 
   <!-- shared with Windows -->
@@ -35,7 +37,10 @@
     <Compile Include="..\src\Hub\Core\Base.cs;..\src\Hub\Core\Catalog.cs;..\src\Hub\Core\Images.cs;..\src\Hub\Core\Lang.cs;..\src\Hub\Core\Model.cs;..\src\Hub\Core\Releases.cs;..\src\Hub\Core\SelfUpdate.Check.cs;..\src\Hub\Ui\Brand.cs;..\shared\UpdateCheck.cs" LinkBase="Shared" />
     <EmbeddedResource Include="..\catalog.json" LogicalName="catalog.json" Link="catalog.json" />
     <EmbeddedResource Include="catalog.mac.json" LogicalName="catalog.mac.json" />
-    <AvaloniaResource Include="..\src\Hub\Assets\*.png;..\src\Hub\Assets\*.jpg" Link="Assets\%(Filename)%(Extension)" />
+    <!-- a poster made with the Mac app (Mac\Posters\Tidy-poster.jpg, once there is one) takes the place of the Windows one -->
+    <MacPoster Include="Posters\*-poster.jpg" />
+    <AvaloniaResource Include="..\src\Hub\Assets\*.png;..\src\Hub\Assets\*.jpg" Exclude="@(MacPoster->'..\src\Hub\Assets\%(Filename)%(Extension)')" Link="Assets\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="@(MacPoster)" Link="Assets\%(Filename)%(Extension)" />
     <AvaloniaResource Include="menubar.png" Link="Assets\menubar.png" />
   </ItemGroup>
 

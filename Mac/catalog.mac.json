@@ -314,6 +314,10 @@
       ]
     },
     "Creaps.Toolbelt": {
+      "description": {
+        "en": "Clipboard history, QR and text scan, file shelf and colour picker.",
+        "tr": "Pano geçmişi, QR ve yazı tarama, dosya rafı ve renk seçici."
+      },
       "about": {
         "en": "A small dock on the edge of your screen, opened with a shortcut. Keep a private clipboard history and paste from it, read a QR code or copy the text from any part of the screen, hold files on a shelf while you switch windows, and pick colours or pull a 10-colour theme out of the screen. Everything stays on your Mac.",
         "tr": "Ekranın kenarında kısayolla açılan küçük bir dock. Gizli kalan bir pano geçmişi tut ve oradan yapıştır, ekranın herhangi bir yerindeki QR kodu oku ya da yazıyı kopyala, pencereler arasında gezerken dosyaları rafta beklet, renk seç ya da ekrandan 10 renklik bir tema çıkar. Her şey Mac'inde kalır."

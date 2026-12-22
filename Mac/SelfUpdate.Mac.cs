@@ -12,14 +12,16 @@ public static partial class SelfUpdate
     static string Asset(string version) => MacPackages.FileName("CreapsHub", version);
 
     /// <summary>"/Applications/Creaps Hub.app", or null when the Hub runs from Downloads, a disk image or a development folder.</summary>
-    public static string Bundle
+    public static string Bundle => Running is { } app && Sys.AppFolders.Contains(Path.GetDirectoryName(app)) ? app : null;
+
+    /// <summary>The app package this Hub runs from, wherever it is; null in a development folder.</summary>
+    public static string Running
     {
         get
         {
             if (!Sys.Mac) return null;
             var b = AppContext.BaseDirectory; int i = b.IndexOf(".app/", StringComparison.Ordinal);
-            var app = i < 0 ? null : b[..(i + 4)];
-            return app != null && Sys.AppFolders.Contains(Path.GetDirectoryName(app)) ? app : null;
+            return i < 0 ? null : b[..(i + 4)];
         }
     }
     public static bool CanUpdate => Bundle != null;

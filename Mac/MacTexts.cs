@@ -33,6 +33,23 @@ public static class MacTexts
         ["menu.allow"] = new[] { "How to allow it", "Nasıl izin verilir" },
         ["menu.uninstall"] = new[] { "Move to Trash…", "Çöp Sepeti'ne taşı…" },
         ["closeBusy"] = new[] { "An installation is in progress. Wait until it finishes.", "Kurulum sürüyor, bitmesini bekle." },
+        ["back.tip"] = new[] { "All apps (⌘←)", "Tüm uygulamalar (⌘←)" },
+
+        // the menu bar at the top of the screen
+        ["bar.about"] = new[] { "About Creaps Hub", "Creaps Hub Hakkında" },
+        ["bar.settings"] = new[] { "Settings…", "Ayarlar…" },
+        ["bar.check"] = new[] { "Check for Updates…", "Güncellemeleri Denetle…" },
+        ["bar.services"] = new[] { "Services", "Servisler" },
+        ["bar.hide"] = new[] { "Hide Creaps Hub", "Creaps Hub'ı Gizle" },
+        ["bar.hideOthers"] = new[] { "Hide Others", "Diğerlerini Gizle" },
+        ["bar.showAll"] = new[] { "Show All", "Tümünü Göster" },
+        ["bar.quit"] = new[] { "Quit Creaps Hub", "Creaps Hub'dan Çık" },
+        ["bar.file"] = new[] { "File", "Dosya" },
+        ["bar.close"] = new[] { "Close", "Kapat" },
+        ["bar.window"] = new[] { "Window", "Pencere" },
+        ["bar.minimize"] = new[] { "Minimize", "Küçült" },
+        ["bar.zoom"] = new[] { "Zoom", "Büyüt" },
+
         ["later"] = new[] { "Later", "Sonra" },
         ["ok"] = new[] { "OK", "Tamam" },
 
@@ -62,7 +79,7 @@ public static class MacTexts
         ["manage.title"] = new[] { "macOS didn't let the Hub replace the app", "macOS, Hub'ın uygulamayı değiştirmesine izin vermedi" },
         ["manage.text"] = new[] { "{0} is as it was. To let the Hub update your apps:", "{0} olduğu gibi duruyor. Hub'ın uygulamalarını güncelleyebilmesi için:" },
         ["manage.step1"] = new[] { "Open System Settings, Privacy & Security, App Management.", "Sistem Ayarları'nda Gizlilik ve Güvenlik, Uygulama Yönetimi bölümünü aç." },
-        ["manage.step2"] = new[] { "Turn on Creaps Hub, then try the update again.", "Creaps Hub'ı aç, sonra güncellemeyi yeniden dene." },
+        ["manage.step2"] = new[] { "Turn on Creaps Hub, then try the update again.", "Listede Creaps Hub'ın anahtarını aç, sonra güncellemeyi yeniden dene." },
 
         ["hubFailed.title"] = new[] { "The Hub couldn't be updated", "Hub güncellenemedi" },
         ["hubFailed.text"] = new[] { "The version you had is still here. macOS may not have allowed the change:", "Eski sürüm yerinde duruyor. macOS değişikliğe izin vermemiş olabilir:" },
@@ -85,9 +102,9 @@ public static class MacTexts
         ["hub.updated"] = new[] { "Creaps Hub is now {0}.", "Creaps Hub artık {0} sürümünde." },
         ["place.title"] = new[] { "Move Creaps Hub to Applications", "Creaps Hub'ı Uygulamalar'a taşı" },
         ["place.text"] = new[] { "The Hub is running from another place. From Applications it can update itself and start at login.", "Hub başka bir yerden çalışıyor. Uygulamalar klasöründeyken kendini güncelleyebilir ve oturum açınca başlayabilir." },
-        ["place.step1"] = new[] { "Quit Creaps Hub.", "Creaps Hub'dan çık." },
         ["place.step2"] = new[] { "In Finder, drag it to the Applications folder.", "Finder'da onu Uygulamalar klasörüne sürükle." },
         ["place.step3"] = new[] { "Open it from there.", "Oradan aç." },
+        ["place.show"] = new[] { "Show in Finder and quit", "Finder'da göster ve çık" },
 
         ["done.installedAllow"] = new[] { "Installed. Click Open to allow it.", "Kuruldu. İzin vermek için Aç'a bas." },
         ["done.updatedAllow"] = new[] { "Updated to {0}. Click Open to allow it.", "{0} kuruldu. İzin vermek için Aç'a bas." },

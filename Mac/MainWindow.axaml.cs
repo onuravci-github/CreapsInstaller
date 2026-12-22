@@ -32,7 +32,7 @@ public partial class MainWindow : Window
         bar.PointerPressed += (_, e) =>
         {
             if (!e.GetCurrentPoint(bar).Properties.IsLeftButtonPressed || e.Source is Visual v && v.GetSelfAndVisualAncestors().Any(x => x is Button)) return;
-            if (e.ClickCount == 2) WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+            if (e.ClickCount == 2) Zoom();
             else BeginMoveDrag(e);
         };
         // full screen: the Mac's window buttons are not there, so the logo moves to the edge
@@ -40,10 +40,29 @@ public partial class MainWindow : Window
         SizeChanged += (_, _) => PlaceButtons(); Activated += (_, _) => PlaceButtons(); Deactivated += (_, _) => PlaceButtons(); Opened += (_, _) => PlaceButtons();
         PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty) { PlaceButtons(); Avalonia.Threading.DispatcherTimer.RunOnce(PlaceButtons, TimeSpan.FromSeconds(1.2)); } };   // again after the full-screen animation
         PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty) brand.Margin = new Thickness(WindowState == WindowState.FullScreen ? 32 : 92, 0, 0, 0); };
+        SetupMenus();
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         // back from another window (Finder, System Settings, an app): see what changed
         Activated += (_, _) => { if (!model.IsBusy) model.RefreshInstalled(); };
         Opened += (_, _) => FitToScreen();
+    }
+
+    void Zoom() { if (WindowState != WindowState.FullScreen) WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; }
+
+    /// <summary>File and Window at the top of the screen, beside the app's own menu (App.SetupMenu).</summary>
+    void SetupMenus()
+    {
+        var named = new List<(NativeMenuItem item, string key)>();
+        NativeMenuItem Item(string key, KeyGesture gesture, Action click) { var i = new NativeMenuItem { Gesture = gesture }; i.Click += (_, _) => click(); named.Add((i, key)); return i; }
+        NativeMenuItem Menu(string key, params NativeMenuItem[] items) { var m = new NativeMenu(); foreach (var i in items) m.Add(i); var top = new NativeMenuItem { Menu = m }; named.Add((top, key)); return top; }
+        var menu = new NativeMenu
+        {
+            Menu("bar.file", Item("bar.close", new KeyGesture(Key.W, App.Command), Close)),
+            Menu("bar.window", Item("bar.minimize", new KeyGesture(Key.M, App.Command), () => WindowState = WindowState.Minimized), Item("bar.zoom", null, Zoom)),
+        };
+        void Texts() { foreach (var (i, k) in named) i.Header = L.Get(k); }
+        Texts(); L.Changed += Texts;
+        NativeMenu.SetMenu(this, menu);
     }
 
     /// <summary>The system's window buttons in line with the logo (the title bar here is 64 points high).</summary>
@@ -68,16 +87,21 @@ public partial class MainWindow : Window
 
     void OnKey(object sender, KeyEventArgs e)
     {
-        bool cmd = (e.KeyModifiers & (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control)) != 0;
+        bool cmd = (e.KeyModifiers & App.Command) != 0;
+        // the menus at the top of the screen have these keys: not twice
+        if (cmd && e.Key is Key.W or Key.M or Key.R or Key.OemComma && NativeMenu.GetIsNativeMenuExported(this)) return;
         if (e.Key == Key.Escape && Overlay.CloseTop()) e.Handled = true;
         else if (cmd && e.Key == Key.W) { Close(); e.Handled = true; }
+        else if (cmd && e.Key == Key.M) { WindowState = WindowState.Minimized; e.Handled = true; }
+        else if (e.Key == Key.Enter && Overlay.Return()) e.Handled = true;
         else if (Overlay.IsOpen) return;
+        else if (cmd && e.Key is Key.Left or Key.OemOpenBrackets) e.Handled = Hub.StepBack();
         else if (cmd && e.Key == Key.R) { model.CheckNow(); e.Handled = true; }
         else if (cmd && e.Key == Key.OemComma) { ShowSettings(); e.Handled = true; }
         else if (!cmd && Hub.HandleKey(e.Key)) e.Handled = true;
     }
 
-    public void ShowSettings() => Overlay.ShowSettings(this.FindControl<Button>("SettingsButton"));
+    public void ShowSettings() { if (!Overlay.IsOpen) Overlay.ShowSettings(this.FindControl<Button>("SettingsButton")); }
 
     public void BringToFront()
     {

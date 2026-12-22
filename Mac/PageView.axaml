@@ -5,14 +5,14 @@
     <Style Selector="Border.thumb:pointerover"><Setter Property="Background" Value="{StaticResource Card}"/><Setter Property="BorderBrush" Value="#4A4F5C"/></Style>
     <Style Selector="TextBlock.status"><Setter Property="Foreground" Value="{StaticResource Text2}"/></Style>
     <Style Selector="TextBlock.status.error"><Setter Property="Foreground" Value="{StaticResource Error}"/></Style>
-    <Style Selector="TextBlock.fact"><Setter Property="Foreground" Value="{StaticResource Text3}"/><Setter Property="FontSize" Value="11.5"/></Style>
+    <Style Selector="TextBlock.fact"><Setter Property="Foreground" Value="{StaticResource Text3}"/><Setter Property="FontSize" Value="12"/></Style>
     <Style Selector="TextBlock.value"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,2,0,0"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
   </UserControl.Styles>
   <ScrollViewer Name="Scroller" HorizontalScrollBarVisibility="Disabled" DataContext="{Binding Selected}">
     <Grid Margin="32,14,32,28" ColumnDefinitions="700*,36,480*">
       <StackPanel>
-        <Button Name="BackButton" Classes="back" HorizontalAlignment="Left" Margin="-10,0,0,0">
-          <StackPanel Orientation="Horizontal" Spacing="10"><h:GlyphIcon Glyph="&#xE72B;" Size="15"/><TextBlock Text="{Binding BackText}"/></StackPanel>
+        <Button Name="BackButton" Classes="back" HorizontalAlignment="Left" ToolTip.Tip="{Binding BackTip}">
+          <StackPanel Orientation="Horizontal" Spacing="6"><h:GlyphIcon Glyph="&#xE76B;" Size="18"/><TextBlock Text="{Binding BackText}"/></StackPanel>
         </Button>
         <Border Name="PosterFrame" Margin="0,12,0,0" CornerRadius="16" ClipToBounds="True" Background="{StaticResource Media}">
           <Panel>
@@ -27,10 +27,10 @@
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <Border Classes="thumb" Height="170" Margin="0,0,12,0" CornerRadius="12" BorderThickness="1" Cursor="Hand">
+              <Border Classes="thumb" Height="124" Margin="0,0,12,0" CornerRadius="12" BorderThickness="1" Cursor="Hand">
                 <Panel>
                   <h:GlyphIcon Glyph="&#xE91B;" Size="26" Brush="{StaticResource Line2}"/>
-                  <Image Source="{Binding Thumb}" Stretch="Uniform" Margin="8" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                  <Image Source="{Binding Thumb}" Stretch="Uniform" Margin="6" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                 </Panel>
               </Border>
             </DataTemplate>
@@ -38,14 +38,14 @@
         </ItemsControl>
       </StackPanel>
 
-      <StackPanel Name="Info" Grid.Column="2" Margin="0,48,0,0">
+      <StackPanel Name="Info" Grid.Column="2" Margin="0,52,0,0">
         <Grid ColumnDefinitions="Auto,*">
           <Image Source="{Binding Icon}" Width="72" Height="72" RenderOptions.BitmapInterpolationMode="HighQuality"/>
           <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
             <TextBlock Text="{Binding Name}" FontSize="30" FontWeight="Bold"/>
             <WrapPanel Margin="0,2,0,0">
               <TextBlock Classes="status" Classes.error="{Binding StatusIsError}" Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0"/>
-              <Border Background="{StaticResource Tint}" CornerRadius="9" Padding="8,1,8,2" VerticalAlignment="Center" IsVisible="{Binding HasUpdate}"><TextBlock Text="{Binding BadgeText}" Foreground="{StaticResource TintText}" FontSize="11.5" FontWeight="SemiBold"/></Border>
+              <Border Background="{StaticResource Tint}" CornerRadius="9" Padding="8,1,8,2" VerticalAlignment="Center" IsVisible="{Binding HasUpdate}"><TextBlock Text="{Binding BadgeText}" Foreground="{StaticResource TintText}" FontSize="12" FontWeight="SemiBold"/></Border>
             </WrapPanel>
           </StackPanel>
         </Grid>
@@ -54,7 +54,7 @@
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,20,0,0" IsVisible="{Binding ShowActions}">
           <Button Classes="big primary" MinWidth="168" Content="{Binding ActionText}" Command="{Binding ActionCommand}" IsVisible="{Binding ActionIsPrimary}"/>
           <Button Classes="big" MinWidth="168" Content="{Binding ActionText}" Command="{Binding ActionCommand}" IsVisible="{Binding !ActionIsPrimary}"/>
-          <Button Classes="more big" Command="{Binding MoreCommand}" CommandParameter="{Binding $self}"><h:GlyphIcon Glyph="&#xE712;" Size="17"/></Button>
+          <Button Classes="more big" Command="{Binding MoreCommand}" CommandParameter="{Binding $self}"><h:GlyphIcon Glyph="&#xE712;" Size="20"/></Button>
         </StackPanel>
         <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,20,0,0" IsVisible="{Binding IsInstalling}">
           <Panel Width="32" Height="44">
@@ -68,7 +68,7 @@
           <Button Grid.Column="2" Classes="big" Content="{Binding CancelText}" Command="{Binding CancelCommand}" IsVisible="{Binding CanCancel}"/>
         </Grid>
 
-        <Border Margin="0,22,0,0" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="16,11,16,12">
+        <Border Margin="0,22,0,0" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="16,11,16,12" IsVisible="{Binding CanAct}">
           <Grid ColumnDefinitions="*,*,1.5*">
             <StackPanel><TextBlock Classes="fact" Text="{Binding T_Version}"/><TextBlock Classes="value" Text="{Binding VersionLine}"/></StackPanel>
             <StackPanel Grid.Column="1"><TextBlock Classes="fact" Text="{Binding T_Size}"/><TextBlock Classes="value" Text="{Binding SizeText}"/></StackPanel>
@@ -88,7 +88,7 @@
                 <Border Width="34" Height="34" CornerRadius="10" Background="{StaticResource Tint}" VerticalAlignment="Top"><h:GlyphIcon Glyph="{Binding Glyph}" Size="17" Brush="{StaticResource TintText}"/></Border>
                 <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
                   <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold"/>
-                  <TextBlock Text="{Binding Text}" Foreground="{StaticResource Text2}" FontSize="12.5" TextWrapping="Wrap" Margin="0,1,0,0"/>
+                  <TextBlock Text="{Binding Text}" Foreground="{StaticResource Text2}" FontSize="13" TextWrapping="Wrap" Margin="0,1,0,0"/>
                 </StackPanel>
               </Grid>
             </DataTemplate>

@@ -58,7 +58,7 @@ public sealed class PanelWindow : Window
 
         if (apps.Count == 0)
         {
-            var none = Ui.Text(L.Get("flyout.none"), 12.5, "Text2", wrap: true);
+            var none = Ui.Text(L.Get("flyout.none"), 13, "Text2", wrap: true);
             none.TextAlignment = TextAlignment.Center; none.Margin = new Thickness(12, 10, 12, 14); stack.Children.Add(none);
         }
         else
@@ -100,8 +100,8 @@ public sealed class PanelWindow : Window
 
     Button Link(string glyph, string text, Action run, string color = "Text2")
     {
-        var b = Ui.Button(Ui.Row(7, Ui.Icon(glyph, 13, color), Ui.Text(text, 12, color)), "row", () => { CloseNow(); run(); });
-        b.Height = 28; return b;
+        var b = Ui.Button(Ui.Row(7, Ui.Icon(glyph, 15, color), Ui.Text(text, 13, color)), "row", () => { CloseNow(); run(); });
+        b.Height = 30; return b;
     }
 
     void ShowAt(double x, double y)
