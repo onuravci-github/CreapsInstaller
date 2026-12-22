@@ -4,7 +4,7 @@ using System.Globalization;
 
 namespace Creaps.Hub
 {
-    /// <summary>The Hub's English and Turkish texts. Language: Turkish when Windows is Turkish, else English (switchable).</summary>
+    /// <summary>The Hub's English and Turkish texts. Language: Turkish when the system is Turkish, else English (switchable).</summary>
     public static class L
     {
         public static string Lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr" ? "tr" : "en";
@@ -59,6 +59,7 @@ namespace Creaps.Hub
             ["version"] = new[] { "Version", "Sürüm" },
             ["size"] = new[] { "Download", "İndirme" },
             ["requires"] = new[] { "Requires", "Gereksinim" },
+            ["requiresDefault"] = new[] { "Windows 10/11", "Windows 10/11" },
             ["upToDate"] = new[] { "Up to date", "Güncel" },
             ["hubUpdate"] = new[] { "Hub {0} is ready", "Hub {0} hazır" },
             ["hubUpdating"] = new[] { "Updating the Hub…", "Hub güncelleniyor…" },
@@ -84,7 +85,13 @@ namespace Creaps.Hub
             ["done.updated"] = new[] { "Updated to {0}.", "{0} sürümüne güncellendi." },
         };
 
-        public static string Get(string k) => T.TryGetValue(k, out var v) ? v[Lang == "tr" ? 1 : 0] : k;
+        public static string Get(string k)
+        {
+#if MAC
+            if (MacTexts.T.TryGetValue(k, out var m)) return m[Lang == "tr" ? 1 : 0];   // the Mac's own words on top
+#endif
+            return T.TryGetValue(k, out var v) ? v[Lang == "tr" ? 1 : 0] : k;
+        }
         public static string F(string k, params object[] a) => string.Format(Get(k), a);
 
         /// <summary>Picks the current language from an {"en": .., "tr": ..} pair (English when missing).</summary>

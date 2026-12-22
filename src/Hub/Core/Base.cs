@@ -1,11 +1,16 @@
+#if NET5_0_OR_GREATER
+#pragma warning disable SYSLIB0014 // HttpWebRequest: the same file builds on .NET Framework 4.8
+#endif
 using System;
 using Creaps.Updates;
 using System.ComponentModel;
 using System.IO;
 using System.Net;
 using System.Text;
-using System.Windows;
 using System.Windows.Input;
+#if !MAC
+using System.Windows;
+#endif
 
 namespace Creaps.Hub
 {
@@ -13,32 +18,58 @@ namespace Creaps.Hub
     {
         public event PropertyChangedEventHandler PropertyChanged;
         protected void Raise(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
-        public void RaiseAll() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+        public void RaiseAll()
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+#if MAC
+            Command.RefreshAll();   // WPF asks the commands again by itself
+#endif
+        }
         /// <summary>Runs on the UI thread (now if already there).</summary>
         public static void Ui(Action a)
         {
+#if MAC
+            var d = Avalonia.Threading.Dispatcher.UIThread;
+            if (d.CheckAccess()) a(); else d.Post(a);
+#else
             var d = Application.Current?.Dispatcher;
             if (d == null || d.CheckAccess()) a(); else d.BeginInvoke(a);
+#endif
         }
     }
 
     public sealed class Command : ICommand
     {
         readonly Action<object> run; readonly Func<bool> can;
+#if MAC
+        static event Action Refresh;
+        public Command(Action<object> run, Func<bool> can = null) { this.run = run; this.can = can; if (can != null) Refresh += () => CanExecuteChanged?.Invoke(this, EventArgs.Empty); }
+        public event EventHandler CanExecuteChanged;
+        /// <summary>Asks every command again whether it can run (the commands live as long as the Hub).</summary>
+        public static void RefreshAll() => Refresh?.Invoke();
+#else
         public Command(Action<object> run, Func<bool> can = null) { this.run = run; this.can = can; }
         public event EventHandler CanExecuteChanged { add => CommandManager.RequerySuggested += value; remove => CommandManager.RequerySuggested -= value; }
+#endif
         public bool CanExecute(object p) => can == null || can();
         public void Execute(object p) => run(p);
     }
 
-    /// <summary>%LOCALAPPDATA%\Creaps\Hub: log, cached catalog, release info, images and downloads.</summary>
+    /// <summary>%LOCALAPPDATA%\Creaps\Hub: log, cached catalog, release info, images and downloads.
+    /// On a Mac: ~/Library/Application Support/Creaps/Hub (settings, log) and ~/Library/Caches/Creaps.Hub (the rest).</summary>
     public static class Paths
     {
         public static readonly string DefaultRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Creaps", "Hub");
         public static string Root = DefaultRoot;
-        public static string Cache => Dir(Path.Combine(Root, "cache"));
-        public static string Images => Dir(Path.Combine(Root, "cache", "img"));
-        public static string Downloads => Dir(Path.Combine(Root, "downloads"));
+#if MAC
+        /// <summary>Tests set CREAPS_DATA_DIR: then everything stays in that folder.</summary>
+        static string CacheRoot => Root == DefaultRoot && OperatingSystem.IsMacOS() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Caches", "Creaps.Hub") : Root;
+#else
+        static string CacheRoot => Root;
+#endif
+        public static string Cache => Dir(Path.Combine(CacheRoot, "cache"));
+        public static string Images => Dir(Path.Combine(CacheRoot, "cache", "img"));
+        public static string Downloads => Dir(Path.Combine(CacheRoot, "downloads"));
         public static string Dir(string d) { Directory.CreateDirectory(d); return d; }
         public static string Exe => System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName;
     }
@@ -66,9 +97,10 @@ namespace Creaps.Hub
     {
         public static string UserAgent => "Creaps-Hub/" + HubInfo.Version;
 
+#if !MAC
         static Net() { ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; }
+#endif
 
-        /// <summary>The body, or null with the HTTP status (0 = no connection).</summary>
         /// <summary>
         /// The latest release's tag (e.g. "v0.0.7") from github.com/&lt;repo&gt;/releases/latest, which redirects to the tag page.
         /// Unlike the API it has no 60-per-hour limit, so it is the fallback when the API says "rate limit". Null if unknown.
@@ -89,6 +121,19 @@ namespace Creaps.Hub
             catch (Exception e) { Log.Write("net: latest tag " + repo + " -> " + e.Message); return null; }
         }
 
+        /// <summary>Is there a file at this release download address? (No API call; GitHub answers with a redirect.)</summary>
+        public static bool Exists(string url)
+        {
+            try
+            {
+                var r = (HttpWebRequest)WebRequest.Create(url);
+                r.UserAgent = UserAgent; r.Method = "HEAD"; r.AllowAutoRedirect = false; r.Timeout = 15000;
+                using (var resp = (HttpWebResponse)r.GetResponse()) return (int)resp.StatusCode < 400;
+            }
+            catch (Exception e) { Log.Write("net: no file at " + url + " (" + e.Message + ")"); return false; }
+        }
+
+        /// <summary>The body, or null with the HTTP status (0 = no connection).</summary>
         public static string Get(string url, out int status, int timeoutMs = 15000)
         {
             status = 0;

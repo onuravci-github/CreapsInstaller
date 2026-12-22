@@ -34,7 +34,11 @@ namespace Creaps.Hub
 
     public static class Releases
     {
-        public enum Result { Ok, NotFound, Offline, RateLimited, Failed }
+        public enum Result { Ok, NotFound, Offline, RateLimited, Failed, OtherMac }
+#if MAC
+        /// <summary>repo → version of a release that only has the package for the other kind of Mac (result OtherMac).</summary>
+        public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> OtherMac = new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
+#endif
 
         static string CacheFile => Path.Combine(Paths.Cache, "releases.txt");
         static readonly object gate = new object();
@@ -42,7 +46,12 @@ namespace Creaps.Hub
         /// <summary>Asks GitHub (background thread). On failure the saved copy is returned, marked FromCache.</summary>
         public static ReleaseInfo Latest(string repo, string name, out Result result)
         {
+#if MAC
+            var u = MacPackages.CheckLatest(repo, name, out var other);   // the same releases, but their "-Mac-" packages
+            if (other != null) { OtherMac[repo] = other; result = Result.OtherMac; Save(repo, null); return null; }
+#else
             var u = UpdateCheck.CheckLatest(repo, name, "0");
+#endif
             Log.Write("release: " + repo + " -> " + u.Status + " " + u.Version + " " + u.Message);
             switch (u.Status)
             {
@@ -55,7 +64,8 @@ namespace Creaps.Hub
                 case UpdateStatus.Offline: result = Result.Offline; break;
                 case UpdateStatus.RateLimited:
                     result = Result.RateLimited;
-                    var byTag = FromTag(repo, name);
+                    var byTag = FromTag(repo, name, out bool otherMac);
+                    if (otherMac) { result = Result.OtherMac; return null; }
                     if (byTag != null) { result = Result.Ok; return byTag; }
                     break;
                 default: result = Result.Failed; break;
@@ -69,14 +79,26 @@ namespace Creaps.Hub
         /// API over its limit: the version from the release page. A saved copy of the same version is used as it is (with
         /// notes and size); a newer one gets the usual "&lt;Name&gt;-&lt;version&gt;-Setup.exe" asset names, without notes.
         /// </summary>
-        static ReleaseInfo FromTag(string repo, string name)
+        static ReleaseInfo FromTag(string repo, string name, out bool other)
         {
+            other = false;
             var tag = Net.LatestTag(repo);
             if (tag == null) return null;
             var v = tag.TrimStart('v', 'V');
             var c = Load(repo);
             if (c != null && UpdateCheck.CompareVersions(c.Version, v) == 0) { Log.Write("release: " + repo + " -> " + v + " (release page, saved info)"); return c; }
-            string setup = name + "-" + v + "-Setup.exe", b = UpdateCheck.DownloadBase.TrimEnd('/') + "/" + repo + "/releases/download/" + tag + "/";
+            string b = UpdateCheck.DownloadBase.TrimEnd('/') + "/" + repo + "/releases/download/" + tag + "/";
+#if MAC
+            if (!MacPackages.IsVersion(tag)) return null;
+            string setup = MacPackages.FileName(name, v);
+            if (!Net.Exists(b + setup + ".sha256"))   // a release for Windows, or for the other kind of Mac, only
+            {
+                if (Net.Exists(b + MacPackages.OtherFileName(name, v) + ".sha256")) { OtherMac[repo] = v; other = true; }
+                return null;
+            }
+#else
+            string setup = name + "-" + v + "-Setup.exe";
+#endif
             Log.Write("release: " + repo + " -> " + v + " (release page)");
             return new ReleaseInfo { Version = v, SetupName = setup, SetupUrl = b + setup, ShaUrl = b + setup + ".sha256", NotesEn = "", NotesTr = "" };
         }
@@ -106,6 +128,9 @@ namespace Creaps.Hub
                     if (!File.Exists(CacheFile)) return null;
                     var p = File.ReadAllLines(CacheFile, Encoding.UTF8).FirstOrDefault(l => l.StartsWith(repo + "\t"))?.Split('\t');
                     if (p == null || p.Length < 8) return null;
+#if MAC
+                    if (!p[3].EndsWith("-Mac-" + MacPackages.Arch + ".zip", StringComparison.Ordinal)) return null;   // saved on another kind of Mac (moved user folder)
+#endif
                     return new ReleaseInfo { Version = p[1], Size = long.TryParse(p[2], out var s) ? s : 0, SetupName = p[3], SetupUrl = p[4], ShaUrl = p[5], NotesEn = UnB64(p[6]), NotesTr = UnB64(p[7]) };
                 }
             }

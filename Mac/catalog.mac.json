@@ -1,0 +1,380 @@
+{
+  "schema": 1,
+  "requires": {
+    "en": "macOS 14 or later",
+    "tr": "macOS 14 veya sonrası"
+  },
+  "apps": {
+    "Creaps.Painter": {
+      "features": [
+        {
+          "glyph": "\uE70F",
+          "en": {
+            "title": "Paint with layers",
+            "text": "Brushes, fill, layers and opacity."
+          },
+          "tr": {
+            "title": "Katmanlarla boya",
+            "text": "Fırçalar, doldurma, katmanlar, opaklık."
+          }
+        },
+        {
+          "glyph": "\uE8B3",
+          "en": {
+            "title": "Magic select (AI)",
+            "text": "Click an object to select it."
+          },
+          "tr": {
+            "title": "Sihirli seçim (YZ)",
+            "text": "Nesneye tıkla, seçilsin."
+          }
+        },
+        {
+          "glyph": "\uE91B",
+          "en": {
+            "title": "Remove background",
+            "text": "One click, soft edges, undoable."
+          },
+          "tr": {
+            "title": "Arka planı kaldır",
+            "text": "Tek tık, yumuşak kenarlar, geri alınabilir."
+          }
+        },
+        {
+          "glyph": "\uE80A",
+          "en": {
+            "title": "Collages",
+            "text": "Ready layouts; drop photos into the cells."
+          },
+          "tr": {
+            "title": "Kolaj",
+            "text": "Hazır düzenler; fotoğrafları hücrelere bırak."
+          }
+        },
+        {
+          "glyph": "\uE740",
+          "en": {
+            "title": "Batch resize",
+            "text": "Resize many pictures in one go."
+          },
+          "tr": {
+            "title": "Toplu boyutlandır",
+            "text": "Birçok resmi tek seferde boyutlandır."
+          }
+        }
+      ]
+    },
+    "Creaps.Capture": {
+      "description": {
+        "en": "Record your screen and take screenshots from the menu bar.",
+        "tr": "Menü çubuğundan ekranını kaydet, ekran görüntüsü al."
+      },
+      "about": {
+        "en": "Waits in the menu bar and records the screen, a window, an area or just audio with one shortcut. A small editor opens afterwards to trim the clip.",
+        "tr": "Menü çubuğunda bekler; tek kısayolla ekranı, bir pencereyi, bir alanı ya da yalnız sesi kaydeder. Sonra küçük bir düzenleyici açılır, klibi kırpıp kaydedersin."
+      },
+      "features": [
+        {
+          "glyph": "\uE7F4",
+          "en": {
+            "title": "Screen, window or area",
+            "text": "Or just the audio."
+          },
+          "tr": {
+            "title": "Ekran, pencere ya da alan",
+            "text": "Ya da yalnız ses."
+          }
+        },
+        {
+          "glyph": "\uE720",
+          "en": {
+            "title": "Microphone and system audio",
+            "text": "Recorded together, in sync."
+          },
+          "tr": {
+            "title": "Mikrofon ve sistem sesi",
+            "text": "Birlikte ve eşzamanlı kaydedilir."
+          }
+        },
+        {
+          "glyph": "\uE945",
+          "en": {
+            "title": "Hardware encoding",
+            "text": "The Mac's own video encoder does the work."
+          },
+          "tr": {
+            "title": "Donanımla kodlama",
+            "text": "İşi Mac'in kendi video kodlayıcısı yapar."
+          }
+        },
+        {
+          "glyph": "\uE8C6",
+          "en": {
+            "title": "Trim and save",
+            "text": "MP4, MKV, WebM, MOV or GIF."
+          },
+          "tr": {
+            "title": "Kırp ve kaydet",
+            "text": "MP4, MKV, WebM, MOV ya da GIF."
+          }
+        },
+        {
+          "glyph": "\uE722",
+          "en": {
+            "title": "Screenshots",
+            "text": "Select an area, draw on it, copy."
+          },
+          "tr": {
+            "title": "Ekran görüntüsü",
+            "text": "Alanı seç, üstüne çiz, kopyala."
+          }
+        }
+      ]
+    },
+    "Creaps.Alchemy": {
+      "about": {
+        "en": "Drop in videos, music, images or PDFs, one file or whole folders, pick a target format and everything converts at once.",
+        "tr": "Video, müzik, resim ya da PDF bırak, tek dosya ya da koca klasörler; hedef biçimi seç, hepsi birden dönüşsün."
+      },
+      "description": {
+        "en": "Convert video, audio, images and PDFs.",
+        "tr": "Video, ses, resim ve PDF dönüştür."
+      },
+      "features": [
+        {
+          "glyph": "\uE714",
+          "en": {
+            "title": "Video and audio",
+            "text": "MP4, MKV, GIF, MP3, FLAC and more."
+          },
+          "tr": {
+            "title": "Video ve ses",
+            "text": "MP4, MKV, GIF, MP3, FLAC ve fazlası."
+          }
+        },
+        {
+          "glyph": "\uE91B",
+          "en": {
+            "title": "Images",
+            "text": "PNG, JPG, WEBP, AVIF; reads HEIC and PSD."
+          },
+          "tr": {
+            "title": "Resimler",
+            "text": "PNG, JPG, WEBP, AVIF; HEIC ve PSD de okur."
+          }
+        },
+        {
+          "glyph": "\uE8A5",
+          "en": {
+            "title": "PDF",
+            "text": "Pages to images, images to PDF, merge."
+          },
+          "tr": {
+            "title": "PDF",
+            "text": "Sayfaları resme, resimleri PDF'e çevir, birleştir."
+          }
+        },
+        {
+          "glyph": "\uE8F1",
+          "en": {
+            "title": "Whole folders",
+            "text": "Drop a folder; jobs run side by side."
+          },
+          "tr": {
+            "title": "Koca klasörler",
+            "text": "Klasörü bırak; işler aynı anda çalışır."
+          }
+        }
+      ]
+    },
+    "Creaps.Scrapbook": {
+      "about": {
+        "en": "Pin notes, lists, photos, voice recordings, links, files and drawings anywhere on a page, keep a daily diary and get reminders from the menu bar. Everything stays on your Mac, in a single folder you own.",
+        "tr": "Notları, listeleri, fotoğrafları, ses kayıtlarını, bağlantıları, dosyaları ve çizimleri sayfanın istediğin yerine koy, günlük tut, hatırlatıcılar menü çubuğundan çalsın. Her şey senin Mac'inde, tek bir klasörde durur."
+      },
+      "features": [
+        {
+          "glyph": "\uE70F",
+          "en": {
+            "title": "Infinite canvas",
+            "text": "Notes, photos, voice, links and drawings."
+          },
+          "tr": {
+            "title": "Sonsuz tuval",
+            "text": "Not, fotoğraf, ses, bağlantı ve çizim."
+          }
+        },
+        {
+          "glyph": "\uE787",
+          "en": {
+            "title": "Daily diary",
+            "text": "A calendar and a mood for every day."
+          },
+          "tr": {
+            "title": "Günlük",
+            "text": "Takvim ve her güne bir ruh hâli."
+          }
+        },
+        {
+          "glyph": "\uE823",
+          "en": {
+            "title": "Reminders",
+            "text": "They ring from the menu bar, even with the window closed."
+          },
+          "tr": {
+            "title": "Hatırlatıcılar",
+            "text": "Pencere kapalıyken bile menü çubuğundan çalar."
+          }
+        },
+        {
+          "glyph": "\uE721",
+          "en": {
+            "title": "Search everything",
+            "text": "Starred, recently changed, trash."
+          },
+          "tr": {
+            "title": "Her şeyde ara",
+            "text": "Yıldızlılar, son değişenler, çöp kutusu."
+          }
+        },
+        {
+          "glyph": "\uE790",
+          "en": {
+            "title": "Themes",
+            "text": "Notebook themes, papers and backgrounds."
+          },
+          "tr": {
+            "title": "Temalar",
+            "text": "Defter temaları, kâğıtlar ve arka planlar."
+          }
+        }
+      ]
+    },
+    "Creaps.Tidy": {
+      "about": {
+        "en": "A disk map shows what fills your disks, a search box finds any file in an instant (⌃⌥S from anywhere), and careful maintenance tools clean up your Mac. They always ask first.",
+        "tr": "Disk haritası disklerini neyin doldurduğunu gösterir, arama kutusu her dosyayı anında bulur (her yerden ⌃⌥S), dikkatli bakım araçları Mac'ini temizler. Her zaman önce sorar."
+      },
+      "features": [
+        {
+          "glyph": "\uE8B7",
+          "en": {
+            "title": "Disk map",
+            "text": "See which folders fill each disk."
+          },
+          "tr": {
+            "title": "Disk haritası",
+            "text": "Her diski hangi klasörlerin doldurduğunu gör."
+          }
+        },
+        {
+          "glyph": "\uE721",
+          "en": {
+            "title": "Instant search",
+            "text": "Every file on every disk, as you type."
+          },
+          "tr": {
+            "title": "Anında arama",
+            "text": "Yazarken bütün disklerdeki her dosya."
+          }
+        },
+        {
+          "glyph": "\uE765",
+          "en": {
+            "title": "Quick search (⌃⌥S)",
+            "text": "From anywhere; it also opens apps."
+          },
+          "tr": {
+            "title": "Hızlı arama (⌃⌥S)",
+            "text": "Her yerden açılır, uygulamaları da başlatır."
+          }
+        },
+        {
+          "glyph": "\uE74D",
+          "en": {
+            "title": "Careful cleanup",
+            "text": "Only safe categories, always asks first."
+          },
+          "tr": {
+            "title": "Dikkatli temizlik",
+            "text": "Yalnız güvenli kategoriler, her zaman önce sorar."
+          }
+        },
+        {
+          "glyph": "\uE7A7",
+          "en": {
+            "title": "Everything can be undone",
+            "text": "Each change is recorded in History."
+          },
+          "tr": {
+            "title": "Her şey geri alınabilir",
+            "text": "Her değişiklik Geçmiş'e yazılır."
+          }
+        }
+      ]
+    },
+    "Creaps.Toolbelt": {
+      "about": {
+        "en": "A small dock on the edge of your screen, opened with a shortcut. Keep a private clipboard history and paste from it, read a QR code or copy the text from any part of the screen, hold files on a shelf while you switch windows, and pick colours or pull a 10-colour theme out of the screen. Everything stays on your Mac.",
+        "tr": "Ekranın kenarında kısayolla açılan küçük bir dock. Gizli kalan bir pano geçmişi tut ve oradan yapıştır, ekranın herhangi bir yerindeki QR kodu oku ya da yazıyı kopyala, pencereler arasında gezerken dosyaları rafta beklet, renk seç ya da ekrandan 10 renklik bir tema çıkar. Her şey Mac'inde kalır."
+      },
+      "features": [
+        {
+          "glyph": "\uE77F",
+          "en": {
+            "title": "Clipboard history",
+            "text": "Text, links and images; pin, search, paste."
+          },
+          "tr": {
+            "title": "Pano geçmişi",
+            "text": "Metin, bağlantı ve görsel; sabitle, ara, yapıştır."
+          }
+        },
+        {
+          "glyph": "\uED14",
+          "en": {
+            "title": "QR and text scan",
+            "text": "Select an area: QR code read, or text copied."
+          },
+          "tr": {
+            "title": "QR ve yazı tarama",
+            "text": "Alan seç: QR okunur ya da yazı kopyalanır."
+          }
+        },
+        {
+          "glyph": "\uE8B7",
+          "en": {
+            "title": "File shelf",
+            "text": "Hold files, then drag them anywhere."
+          },
+          "tr": {
+            "title": "Dosya rafı",
+            "text": "Dosyaları beklet, sonra istediğin yere sürükle."
+          }
+        },
+        {
+          "glyph": "\uE790",
+          "en": {
+            "title": "Colour and theme",
+            "text": "Pick a colour or the 10 main colours of the screen."
+          },
+          "tr": {
+            "title": "Renk ve tema",
+            "text": "Bir renk seç ya da ekranın 10 ana rengini çıkar."
+          }
+        },
+        {
+          "glyph": "\uE72E",
+          "en": {
+            "title": "Private",
+            "text": "History stays on your Mac; secrets are not kept."
+          },
+          "tr": {
+            "title": "Gizli",
+            "text": "Geçmiş Mac'inde kalır; şifreler saklanmaz."
+          }
+        }
+      ]
+    }
+  }
+}

@@ -51,6 +51,24 @@ latest release and run it. No installation is needed.
 - **Updates itself:** when this repository has a newer release with `CreapsHub.exe`, the title bar offers it.
 - The Hub sends nothing but its requests to GitHub. Its log and cache are in `%LOCALAPPDATA%\Creaps\Hub`.
 
+### Creaps Hub on a Mac
+
+Download `CreapsHub-<version>-Mac-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel) from the latest release, open it and drag **Creaps Hub** to Applications.
+Needs macOS 14 or later.
+
+- It shows the same apps and pages. An app whose release has no Mac package yet says **Not on Mac yet**.
+- **Installing:** the Hub downloads `<App>-<version>-Mac-<arm64|x64>.zip`, checks its SHA-256, unpacks it into a temporary folder, checks that it is the expected app,
+  and moves it into `/Applications` (or `~/Applications` for a user without administrator rights). An open app is asked to quit first and is never forced;
+  the old version stays until the new one is in place.
+- **Apple Silicon or Intel:** the Hub looks at the Mac itself and takes the right package, for the apps and for its own updates. An Intel version found on Apple Silicon
+  is replaced at its next update. If a release only has the other kind, the Hub says so and doesn't install it.
+- **Removing** moves the app to the Trash; its settings and saved data only if you ask.
+- **The first opening:** Creaps apps don't have a paid Apple certificate yet, so macOS stops the Hub, and each new version of an app, the first time.
+  Choose **Done** in the warning, then **System Settings → Privacy & Security → Open Anyway**. The Hub marks its downloads the way a browser does,
+  so this check also covers the apps it installs, and it shows these steps when they are needed.
+- **Menu bar:** in the settings, "Keep in the menu bar when closed" gives a small panel with the installed apps; "Start at login" is there too.
+- Settings and log: `~/Library/Application Support/Creaps/Hub`, cache: `~/Library/Caches/Creaps.Hub`. To remove the Hub, turn off "Start at login" and drag it to the Trash.
+
 ## For app developers
 
 `creaps-pack` turns an app's publish folder and a `manifest.json` into the setup:
@@ -95,6 +113,11 @@ src\Lzma      LZMA SDK by Igor Pavlov (public domain), unchanged
 shared        UpdateCheck.cs: the update check every app copies
 docs          integration guide and screenshots
 ```
+
+The Mac Hub is in `Mac\` (Avalonia, .NET 10) and compiles the catalog, release check, download and app list code from `src\Hub\Core`.
+`Mac/package.sh` builds the packages on a Mac; `.github/workflows/mac.yml` builds and tests it on GitHub. Self-tests: `dotnet build Mac/CreapsHub.Mac.csproj -p:SelfTest=true`,
+then `--enginetest=<folder>` and `--shots=<folder>` (they also run on Windows; set `CREAPS_DATA_DIR`). `Mac/catalog.mac.json` holds the texts that differ on a Mac.
+The installer (`Setup.exe`) and `creaps-pack` are for Windows only.
 
 A packed setup is the installer program, then a small zip with the manifest, icon and file list, then all of the app's files
 as one solid LZMA stream, and a 32-byte trailer that points to it. Packing a big app takes a couple of minutes and about 1 GB of RAM.

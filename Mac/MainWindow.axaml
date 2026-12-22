@@ -1,0 +1,35 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:h="clr-namespace:Creaps.Hub" x:Class="Creaps.Hub.MainWindow"
+        Title="Creaps Hub" Width="1280" Height="800" MinWidth="900" MinHeight="560" WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="64">
+  <Panel Name="Layers">
+    <Grid RowDefinitions="64,*">
+      <!-- Title bar: the Mac's own buttons, logo | Hub update | Update all, Install all | check, settings, language -->
+      <Panel Name="TitleBar" Background="Transparent">
+        <StackPanel Name="Brand" Orientation="Horizontal" Margin="92,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+          <Path Data="{x:Static h:Brand.Flame}" Fill="{StaticResource Text1}" Stretch="Uniform" Height="28" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Text="Creaps" FontSize="17" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <Button Margin="18,0,0,0" Height="30" CornerRadius="15" FontSize="12" Padding="14,0" Command="{Binding HubUpdateCommand}" IsVisible="{Binding HasHubUpdate}">
+            <StackPanel Orientation="Horizontal" Spacing="8"><Ellipse Width="7" Height="7" Fill="{StaticResource Accent}" VerticalAlignment="Center"/><TextBlock Text="{Binding HubUpdateText}" VerticalAlignment="Center"/></StackPanel>
+          </Button>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,18,0">
+          <Button Command="{Binding UpdateAllCommand}" IsVisible="{Binding HasUpdates}">
+            <StackPanel Orientation="Horizontal" Spacing="9"><h:GlyphIcon Glyph="&#xE72C;" Size="14"/><TextBlock Text="{Binding UpdateAllText}" VerticalAlignment="Center"/></StackPanel>
+          </Button>
+          <Button Classes="primary" Margin="10,0,0,0" Command="{Binding InstallAllCommand}" IsVisible="{Binding CanInstallAll}">
+            <StackPanel Orientation="Horizontal" Spacing="9"><h:GlyphIcon Glyph="&#xE896;" Size="14"/><TextBlock Text="{Binding InstallAllText}" VerticalAlignment="Center"/></StackPanel>
+          </Button>
+          <Rectangle Width="1" Height="22" Fill="{StaticResource Line2}" Margin="18,0,8,0"/>
+          <Button Classes="chrome" Command="{Binding CheckAllCommand}" ToolTip.Tip="{Binding T_CheckAll}"><h:GlyphIcon Glyph="&#xE72C;" Size="15"/></Button>
+          <Button Name="SettingsButton" Classes="chrome" ToolTip.Tip="{Binding T_Settings}"><h:GlyphIcon Glyph="&#xE713;" Size="16"/></Button>
+          <Button Classes="chrome" FontSize="11.5" Content="{Binding LangText}" Command="{Binding LangCommand}"/>
+        </StackPanel>
+        <Rectangle Height="1" VerticalAlignment="Bottom" Fill="{StaticResource Line}"/>
+      </Panel>
+      <h:HubView Name="Hub" Grid.Row="1"/>
+      <!-- A short message -->
+      <Border Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="24,0,24,24" CornerRadius="12" Background="{StaticResource Line}" BorderBrush="#3A3F4C" BorderThickness="1" Padding="16,10"
+              BoxShadow="0 6 24 0 #80000000" IsVisible="{Binding HasNotice}" IsHitTestVisible="False"><TextBlock Text="{Binding Notice}" TextWrapping="Wrap"/></Border>
+    </Grid>
+  </Panel>
+</Window>

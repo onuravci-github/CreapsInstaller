@@ -1,0 +1,115 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Markup.Xaml;
+using Avalonia.VisualTree;
+
+namespace Creaps.Hub;
+
+public partial class MainWindow : Window
+{
+    readonly HubModel model;
+    public readonly HubView Hub;
+    public readonly Overlay Overlay;
+    bool quitting;
+
+    public MainWindow() : this(HubModel.Current) { }
+
+    public MainWindow(HubModel model)
+    {
+        this.model = model;
+        AvaloniaXamlLoader.Load(this);
+        DataContext = model;
+        Hub = this.FindControl<HubView>("Hub");
+        Overlay = new Overlay(model);
+        this.FindControl<Panel>("Layers").Children.Add(Overlay);
+        var settings = this.FindControl<Button>("SettingsButton");
+        settings.Click += (_, _) => Overlay.ShowSettings(settings);
+        model.MenuRequested += (app, anchor) => { if (anchor != null) Overlay.ShowAppMenu(app, anchor); };
+
+        var bar = this.FindControl<Panel>("TitleBar");
+        bar.PointerPressed += (_, e) =>
+        {
+            if (!e.GetCurrentPoint(bar).Properties.IsLeftButtonPressed || e.Source is Visual v && v.GetSelfAndVisualAncestors().Any(x => x is Button)) return;
+            if (e.ClickCount == 2) WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+            else BeginMoveDrag(e);
+        };
+        // full screen: the Mac's window buttons are not there, so the logo moves to the edge
+        var brand = this.FindControl<Control>("Brand");
+        PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty) brand.Margin = new Thickness(WindowState == WindowState.FullScreen ? 32 : 92, 0, 0, 0); };
+        AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
+        // back from another window (Finder, System Settings, an app): see what changed
+        Activated += (_, _) => { if (!model.IsBusy) model.RefreshInstalled(); };
+        Opened += (_, _) => FitToScreen();
+    }
+
+    /// <summary>The last size, but never larger than the screen.</summary>
+    void FitToScreen()
+    {
+        if (Screens.ScreenFromWindow(this) is not { } s) return;
+        double k = DesktopScaling, w = s.WorkingArea.Width / k, h = s.WorkingArea.Height / k;
+        if (w < 200 || h < 200 || Width <= w && Height <= h) return;
+        MinWidth = Math.Min(MinWidth, w); MinHeight = Math.Min(MinHeight, h);
+        Width = Math.Min(Width, w); Height = Math.Min(Height, h);
+        Position = new PixelPoint(s.WorkingArea.X + (int)((s.WorkingArea.Width - Width * k) / 2), s.WorkingArea.Y + (int)((s.WorkingArea.Height - Height * k) / 2));
+    }
+
+    void OnKey(object sender, KeyEventArgs e)
+    {
+        bool cmd = (e.KeyModifiers & (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control)) != 0;
+        if (e.Key == Key.Escape && Overlay.CloseTop()) e.Handled = true;
+        else if (cmd && e.Key == Key.W) { Close(); e.Handled = true; }
+        else if (Overlay.IsOpen) return;
+        else if (cmd && e.Key == Key.R) { model.CheckNow(); e.Handled = true; }
+        else if (cmd && e.Key == Key.OemComma) { ShowSettings(); e.Handled = true; }
+        else if (!cmd && Hub.HandleKey(e.Key)) e.Handled = true;
+    }
+
+    public void ShowSettings() => Overlay.ShowSettings(this.FindControl<Button>("SettingsButton"));
+
+    public void BringToFront()
+    {
+        leavingFull = false;
+        model.CheckIfStale();
+        Native.ShowInDock(true);
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    /// <summary>Hidden; the Hub stays in the menu bar, without a Dock icon.</summary>
+    public void ToMenuBar()
+    {
+        void Gone() { Hide(); Native.ShowInDock(false); }
+        if (WindowState != WindowState.FullScreen) { Gone(); return; }
+        // hidden while in full screen, it would leave an empty black space behind
+        leavingFull = true;
+        WindowState = WindowState.Normal;
+        Avalonia.Threading.DispatcherTimer.RunOnce(() => { if (leavingFull) Gone(); leavingFull = false; }, TimeSpan.FromSeconds(1.2));
+    }
+    bool leavingFull;   // reset when the window is wanted again meanwhile
+
+    /// <summary>Asked to quit (menu, menu bar, macOS shutting down). False while an app is being put in place.</summary>
+    public bool MayQuit()
+    {
+        if (model.IsInstallingNow) { BringToFront(); model.ShowNotice(L.Get("closeBusy")); return false; }
+        if (model.IsBusy) { Log.Write("quit: cancelling downloads"); model.CancelAll(); }
+        quitting = true;
+        return true;
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        var state = WindowState;
+        if (!quitting && e.CloseReason is not (WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown))
+        {
+            if (HubSettings.Current.KeepInMenuBar) { e.Cancel = true; ToMenuBar(); }
+            else if (!MayQuit()) e.Cancel = true;
+        }
+        if (state == WindowState.Normal) { HubSettings.Current.Width = Width; HubSettings.Current.Height = Height; HubSettings.Current.Save(); }
+        base.OnClosing(e);
+    }
+
+    protected override void OnClosed(EventArgs e) { base.OnClosed(e); App.Quit(); }
+}

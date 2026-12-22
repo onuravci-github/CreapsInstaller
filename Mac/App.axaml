@@ -1,0 +1,92 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Creaps.Hub.App" RequestedThemeVariant="Dark" Name="Creaps Hub">
+  <Application.Resources>
+    <!-- the same palette as the Windows Hub (src/Hub/Ui/Styles.xaml) -->
+    <SolidColorBrush x:Key="WindowBg" Color="#14161B"/>
+    <SolidColorBrush x:Key="Panel" Color="#1A1D24"/>
+    <SolidColorBrush x:Key="Card" Color="#1C1F26"/>
+    <SolidColorBrush x:Key="CardHover" Color="#21242C"/>
+    <SolidColorBrush x:Key="Media" Color="#171A20"/>
+    <SolidColorBrush x:Key="Line" Color="#2A2E38"/>
+    <SolidColorBrush x:Key="Line2" Color="#343844"/>
+    <SolidColorBrush x:Key="Hover" Color="#2F333D"/>
+    <SolidColorBrush x:Key="Text1" Color="#E7E9EE"/>
+    <SolidColorBrush x:Key="Text2" Color="#959BA8"/>
+    <SolidColorBrush x:Key="Text3" Color="#717784"/>
+    <SolidColorBrush x:Key="Tint" Color="#2A3352"/>
+    <SolidColorBrush x:Key="TintText" Color="#A9B8FF"/>
+    <LinearGradientBrush x:Key="Accent" StartPoint="0%,0%" EndPoint="100%,70%">
+      <GradientStop Color="#6E8DFF" Offset="0"/><GradientStop Color="#A06BFF" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="Warn" Color="#F5B451"/>
+    <SolidColorBrush x:Key="Error" Color="#FF8A8F"/>
+    <SolidColorBrush x:Key="Danger" Color="#C9414D"/>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes><ColorPaletteResources x:Key="Dark" Accent="#7F7CFF" RegionColor="#14161B"/></FluentTheme.Palettes>
+    </FluentTheme>
+
+    <Style Selector="Window"><Setter Property="Background" Value="{StaticResource WindowBg}"/><Setter Property="Foreground" Value="{StaticResource Text1}"/><Setter Property="FontSize" Value="13"/></Style>
+    <Style Selector="ToolTip"><Setter Property="Background" Value="{StaticResource Line}"/><Setter Property="Foreground" Value="{StaticResource Text1}"/><Setter Property="BorderBrush" Value="{StaticResource Line2}"/><Setter Property="FontSize" Value="12"/><Setter Property="MaxWidth" Value="420"/></Style>
+
+    <!-- one template for every button; the kinds differ in colours and size -->
+    <Style Selector="Button">
+      <Setter Property="Background" Value="{StaticResource Line}"/>
+      <Setter Property="Foreground" Value="{StaticResource Text1}"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="CornerRadius" Value="17"/>
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="Padding" Value="18,0"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Panel>
+            <Border Name="bg" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
+            <Border Name="shade" Background="White" Opacity="0" CornerRadius="{TemplateBinding CornerRadius}"/>
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Margin="{TemplateBinding Padding}"
+                              Foreground="{TemplateBinding Foreground}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+          </Panel>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <!-- the Fluent theme paints the content's own background and text colour in these states: not here -->
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button:pressed /template/ ContentPresenter#PART_ContentPresenter, Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/>
+    </Style>
+    <Style Selector="Button:pointerover /template/ Border#shade"><Setter Property="Opacity" Value="0.06"/></Style>
+    <Style Selector="Button:pressed /template/ Border#shade"><Setter Property="Opacity" Value="0.12"/></Style>
+    <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.4"/></Style>
+    <Style Selector="Button.primary"><Setter Property="Background" Value="{StaticResource Accent}"/><Setter Property="Foreground" Value="White"/></Style>
+    <Style Selector="Button.primary /template/ Border#bg"><Setter Property="BoxShadow" Value="0 5 14 -3 #667A6CFF"/></Style>
+    <Style Selector="Button.primary:pointerover /template/ Border#shade"><Setter Property="Opacity" Value="0.1"/></Style>
+    <Style Selector="Button.danger"><Setter Property="Background" Value="{StaticResource Danger}"/><Setter Property="Foreground" Value="White"/></Style>
+    <Style Selector="Button.chrome"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#8C8C96"/><Setter Property="CornerRadius" Value="8"/><Setter Property="Width" Value="40"/><Setter Property="Height" Value="32"/><Setter Property="Padding" Value="0"/></Style>
+    <Style Selector="Button.chrome:pointerover"><Setter Property="Background" Value="{StaticResource Hover}"/><Setter Property="Foreground" Value="{StaticResource Text1}"/></Style>
+    <Style Selector="Button.more"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource Text2}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Width" Value="34"/><Setter Property="Padding" Value="0"/></Style>
+    <Style Selector="Button.more:pointerover"><Setter Property="Background" Value="{StaticResource Line}"/><Setter Property="Foreground" Value="{StaticResource Text1}"/></Style>
+    <Style Selector="Button.back"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource Text2}"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Height" Value="36"/><Setter Property="Padding" Value="10,0,14,0"/><Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="Normal"/></Style>
+    <Style Selector="Button.back:pointerover"><Setter Property="Background" Value="{StaticResource CardHover}"/></Style>
+    <Style Selector="Button.big"><Setter Property="Height" Value="44"/><Setter Property="CornerRadius" Value="22"/><Setter Property="FontSize" Value="14.5"/><Setter Property="Padding" Value="30,0"/></Style>
+    <Style Selector="Button.more.big"><Setter Property="Width" Value="44"/><Setter Property="Padding" Value="0"/></Style>
+    <Style Selector="Button.tab"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource Text2}"/><Setter Property="CornerRadius" Value="0"/><Setter Property="FontSize" Value="14"/><Setter Property="Height" Value="32"/><Setter Property="Padding" Value="0,0,0,10"/><Setter Property="Margin" Value="0,0,24,0"/></Style>
+    <Style Selector="Button.tab:pointerover, Button.tab.on"><Setter Property="Foreground" Value="{StaticResource Text1}"/></Style>
+    <Style Selector="Button.tab:pointerover /template/ Border#shade, Button.tab:pressed /template/ Border#shade"><Setter Property="Opacity" Value="0"/></Style>
+    <!-- rows of the menus and the menu bar panel -->
+    <Style Selector="Button.row"><Setter Property="Background" Value="Transparent"/><Setter Property="CornerRadius" Value="8"/><Setter Property="Height" Value="36"/><Setter Property="Padding" Value="10,0"/><Setter Property="FontWeight" Value="Normal"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Left"/></Style>
+    <Style Selector="Button.row:pointerover"><Setter Property="Background" Value="{StaticResource Hover}"/></Style>
+    <Style Selector="Button.tile"><Setter Property="Background" Value="Transparent"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Width" Value="78"/><Setter Property="Height" Value="78"/><Setter Property="Margin" Value="3"/><Setter Property="Padding" Value="0"/><Setter Property="FontWeight" Value="Normal"/><Setter Property="FontSize" Value="11.5"/><Setter Property="Foreground" Value="#C9CDD6"/></Style>
+    <Style Selector="Button.tile:pointerover"><Setter Property="Background" Value="#23262E"/><Setter Property="Foreground" Value="{StaticResource Text1}"/></Style>
+
+    <!-- a slim bar in the Creaps colours -->
+    <Style Selector="ProgressBar">
+      <Setter Property="MinHeight" Value="0"/><Setter Property="MinWidth" Value="0"/><Setter Property="Maximum" Value="1"/><Setter Property="CornerRadius" Value="2"/>
+      <Setter Property="Background" Value="{StaticResource Line}"/><Setter Property="Foreground" Value="{StaticResource Accent}"/>
+    </Style>
+    <Style Selector="CheckBox"><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{StaticResource Text1}"/></Style>
+  </Application.Styles>
+</Application>

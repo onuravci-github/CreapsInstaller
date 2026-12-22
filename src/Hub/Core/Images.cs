@@ -4,9 +4,15 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Creaps.Updates;
+#if MAC
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using ImageSource = Avalonia.Media.IImage;
+#else
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Creaps.Updates;
+#endif
 
 namespace Creaps.Hub
 {
@@ -56,6 +62,20 @@ namespace Creaps.Hub
             });
         }
 
+#if MAC
+        static ImageSource Decode(string file, int width)
+        {
+            using (var fs = File.OpenRead(file))
+                return width > 0 ? Bitmap.DecodeToWidth(fs, width) : new Bitmap(fs);
+        }
+
+        /// <summary>Images built into the Hub (icons, posters).</summary>
+        public static ImageSource Resource(string file)
+        {
+            try { using (var s = AssetLoader.Open(new Uri("avares://CreapsHub/Assets/" + file))) return new Bitmap(s); }
+            catch { return null; }
+        }
+#else
         static ImageSource Decode(string file, int width)
         {
             var b = new BitmapImage();
@@ -82,6 +102,7 @@ namespace Creaps.Hub
             }
             catch { return null; }
         }
+#endif
 
         static string Hash(string s)
         {

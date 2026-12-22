@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:h="clr-namespace:Creaps.Hub" x:Class="Creaps.Hub.GridView">
+  <UserControl.Styles>
+    <Style Selector="Border.card"><Setter Property="Background" Value="{StaticResource Card}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="RenderTransform" Value="translateY(0)"/>
+      <Setter Property="Transitions"><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut"/><BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.18"/></Transitions></Setter></Style>
+    <Style Selector="Border.card:pointerover"><Setter Property="Background" Value="{StaticResource CardHover}"/><Setter Property="BorderBrush" Value="#3A3F4C"/><Setter Property="RenderTransform" Value="translateY(-3px)"/><Setter Property="BoxShadow" Value="0 12 26 -6 #A0000000"/></Style>
+    <Style Selector="Border.card Image.icon"><Setter Property="RenderTransform" Value="scale(1)"/><Setter Property="Transitions"><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut"/></Transitions></Setter></Style>
+    <Style Selector="Border.card:pointerover Image.icon"><Setter Property="RenderTransform" Value="scale(1.04)"/></Style>
+    <Style Selector="TextBlock.status"><Setter Property="Foreground" Value="{StaticResource Text3}"/></Style>
+    <Style Selector="TextBlock.status.error"><Setter Property="Foreground" Value="{StaticResource Error}"/></Style>
+  </UserControl.Styles>
+  <Grid Margin="32,18,32,0" RowDefinitions="Auto,*">
+    <StackPanel>
+      <TextBlock Text="{Binding AppsTitle}" FontSize="26" FontWeight="SemiBold"/>
+      <TextBlock Text="{Binding Summary}" Foreground="{StaticResource Text2}" Margin="0,2,0,0"/>
+    </StackPanel>
+    <ScrollViewer Name="Scroller" Grid.Row="1" Margin="-8,12,-8,0" Padding="0,0,0,20" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl Name="Items" ItemsSource="{Binding Apps}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Classes="card" Margin="8" Height="292" VerticalAlignment="Top" CornerRadius="14" BorderThickness="1" Cursor="Hand">
+              <Grid RowDefinitions="148,*">
+                <Border Name="media" Classes="media" ClipToBounds="True" CornerRadius="13,13,0,0" Background="{StaticResource Media}">
+                  <Panel>
+                    <Ellipse Width="200" Height="150" Fill="{Binding GlowBrush}"/>
+                    <Image Classes="icon" Source="{Binding Icon}" Width="92" Height="92" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    <!-- Installing: the Creaps flame fills up -->
+                    <Panel Background="{StaticResource Media}" IsVisible="{Binding IsInstalling}">
+                      <Ellipse Width="190" Height="140">
+                        <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#447A5CFF" Offset="0"/><GradientStop Color="#007A5CFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                      </Ellipse>
+                      <h:FlameView Width="66" Height="91" Level="{Binding Progress}" Fill="{StaticResource Accent}" Opacity="0.6" Effect="blur(22)"/>
+                      <h:FlameView Width="66" Height="91" Level="{Binding Progress}" Fill="{StaticResource Accent}" EmptyBrush="{StaticResource Line}"/>
+                      <ProgressBar Value="{Binding Progress}" Height="3" CornerRadius="0" VerticalAlignment="Bottom"/>
+                    </Panel>
+                    <Rectangle Height="1" VerticalAlignment="Bottom" Fill="{StaticResource Line}"/>
+                  </Panel>
+                </Border>
+                <Grid Grid.Row="1" Margin="18,14,14,16" RowDefinitions="Auto,*,Auto">
+                  <Panel>
+                    <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <Border Background="{StaticResource Tint}" CornerRadius="9" Padding="8,1,8,2" HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="{Binding HasUpdate}">
+                      <TextBlock Text="{Binding BadgeText}" Foreground="{StaticResource TintText}" FontSize="11.5" FontWeight="SemiBold"/>
+                    </Border>
+                  </Panel>
+                  <TextBlock Grid.Row="1" Text="{Binding Description}" Foreground="{StaticResource Text2}" FontSize="12.5" TextWrapping="Wrap" LineHeight="18" MaxLines="2" TextTrimming="CharacterEllipsis" Margin="0,4,4,0" VerticalAlignment="Top"/>
+                  <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="status" Classes.error="{Binding StatusIsError}" Text="{Binding StatusText}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" ToolTip.Tip="{Binding StatusText}"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsInstalling}">
+                      <Panel IsVisible="{Binding CanAct}">
+                        <Button Classes="primary" Content="{Binding ActionText}" MinWidth="84" Command="{Binding ActionCommand}" IsVisible="{Binding ActionIsPrimary}"/>
+                        <Button Content="{Binding ActionText}" MinWidth="84" Command="{Binding ActionCommand}" IsVisible="{Binding !ActionIsPrimary}"/>
+                      </Panel>
+                      <Button Classes="more" Command="{Binding MoreCommand}" CommandParameter="{Binding $self}" IsVisible="{Binding CanAct}"><h:GlyphIcon Glyph="&#xE712;" Size="15"/></Button>
+                    </StackPanel>
+                    <Button Grid.Column="1" MinWidth="84" Content="{Binding CancelText}" Command="{Binding CancelCommand}" IsVisible="{Binding CanCancel}"/>
+                  </Grid>
+                </Grid>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

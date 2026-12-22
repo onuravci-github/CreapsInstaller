@@ -1,0 +1,27 @@
+using Avalonia;
+
+namespace Creaps.Hub;
+
+/// <summary>
+/// CreapsHub              the Hub
+///   --minimized          only the menu bar icon (start at login)
+///   --updated, --update-failed   internal: started again by its own update
+/// Test builds: --enginetest, --shots, --livetest (MacTests.cs)
+/// </summary>
+static class Program
+{
+    [STAThread]
+    static int Main(string[] args)
+    {
+        if (Environment.GetEnvironmentVariable("CREAPS_DATA_DIR") is { Length: > 0 } data) Paths.Root = Path.GetFullPath(data);
+        HubSettings.Load();
+        if (HubSettings.Current.Language is "en" or "tr") L.Lang = HubSettings.Current.Language;
+#if LOCAL_TESTS
+        if (Environment.GetEnvironmentVariable("CREAPS_LANG") is "en" or "tr") L.Lang = Environment.GetEnvironmentVariable("CREAPS_LANG");
+        if (MacTests.TryRun(args, out int code)) return code;
+#endif
+        using var single = Single.Take(Paths.Root, () => Notify.Ui(App.OpenHub), args.Contains("--updated") || args.Contains("--update-failed") ? TimeSpan.FromSeconds(20) : default);
+        if (single == null) return 0;
+        return AppBuilder.Configure<App>().UsePlatformDetect().With(new MacOSPlatformOptions { ShowInDock = !args.Contains("--minimized") }).StartWithClassicDesktopLifetime(args);
+    }
+}

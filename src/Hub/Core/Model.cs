@@ -6,17 +6,34 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Creaps.Updates;
+#if MAC
+using Avalonia.Media;
+using Avalonia.Threading;
+using Brush = Avalonia.Media.IBrush;
+using FrameworkElement = Avalonia.Controls.Control;
+using ImageSource = Avalonia.Media.IImage;
+#else
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
-using Creaps.Updates;
+#endif
 
 namespace Creaps.Hub
 {
     public enum AppState { NotInstalled, Installed, UpdateAvailable, Installing }
 
     /// <summary>Where an app is in an install or update.</summary>
-    public enum Phase { None, Queued, Downloading, Verifying, Permission, Waiting, Installing }
+    public enum Phase { None, Queued, Downloading, Verifying, Permission, Waiting, Installing, Removing }
+
+    /// <summary>One verified setup to run.</summary>
+    public sealed class SetupJob
+    {
+        public string File, Sha256, Version;
+        public bool Desktop;
+        /// <summary>A new install: the setup opens its own window (install folder, shortcuts); updates run silently.</summary>
+        public bool Interactive;
+    }
 
     public sealed class FeatureView
     {
@@ -26,7 +43,7 @@ namespace Creaps.Hub
     }
 
     /// <summary>One app: catalog data + what is installed + the latest release + a running install.</summary>
-    public sealed class AppItem : Notify
+    public sealed partial class AppItem : Notify
     {
         public CatalogApp C { get; }
         readonly Dictionary<string, List<Screenshot>> screens = new Dictionary<string, List<Screenshot>>();
@@ -37,9 +54,14 @@ namespace Creaps.Hub
             Icon = Images.Resource(c.Name + ".png");
             Poster = Images.Resource(c.Name + "-poster.jpg");
             Color glow;
+#if MAC
+            if (!Color.TryParse(c.Glow, out glow)) glow = Color.FromRgb(0x6E, 0x8D, 0xFF);
+            GlowBrush = new RadialGradientBrush { GradientStops = { new GradientStop(Color.FromArgb(0x55, glow.R, glow.G, glow.B), 0), new GradientStop(Color.FromArgb(0, glow.R, glow.G, glow.B), 1) } }.ToImmutable();
+#else
             try { glow = (Color)ColorConverter.ConvertFromString(c.Glow); } catch { glow = Color.FromRgb(0x6E, 0x8D, 0xFF); }
             GlowBrush = new RadialGradientBrush(Color.FromArgb(0x55, glow.R, glow.G, glow.B), Color.FromArgb(0, glow.R, glow.G, glow.B));
             GlowBrush.Freeze();
+#endif
             ActionCommand = new Command(_ => hub.Action(this), () => ActionEnabled);
             CancelCommand = new Command(_ => hub.Cancel(this), () => CanCancel);
             MoreCommand = new Command(p => hub.ShowMenu(this, p as FrameworkElement));
@@ -79,8 +101,16 @@ namespace Creaps.Hub
 
         // ---- Installed / latest ----
         InstalledInfo installed; ReleaseInfo release;
+#if MAC
+        // removed in Finder: an old "Updated to…" no longer says anything
+        public InstalledInfo Installed { get => installed; set { if (installed != null && value == null && !messageIsError) message = null; installed = value; RaiseAll(); } }
+#else
         public InstalledInfo Installed { get => installed; set { installed = value; RaiseAll(); } }
+#endif
         public ReleaseInfo Release { get => release; set { release = value; RaiseAll(); } }
+        Releases.Result? result;
+        /// <summary>How the last release check ended; null before the first one.</summary>
+        public Releases.Result? CheckResult { get => result; set => result = value; }
 
         // ---- A running install ----
         Phase phase; double progress; string message; bool messageIsError; string warning;
@@ -124,9 +154,16 @@ namespace Creaps.Hub
                     case Phase.Verifying: return L.Get("verifying");
                     case Phase.Permission: return L.Get("permission");
                     case Phase.Installing: return L.Get("installing");
+                    case Phase.Removing: return L.Get("removing");
                 }
+#if MAC
+                if (result == Releases.Result.OtherMac && !messageIsError && OtherMacText is string only) return only;
+#endif
                 if (!string.IsNullOrEmpty(message)) return message;
                 if (installed != null) return L.F("installed", installed.Version);
+                #if MAC
+                if (release == null) return L.Get(result == null ? "mac.checking" : result == Releases.Result.NotFound ? "unavailable" : "mac.unknown");
+#endif
                 return release == null ? L.Get("unavailable") : L.Get("notInstalled");
             }
         }
@@ -134,7 +171,7 @@ namespace Creaps.Hub
         public string BadgeText => release == null ? "" : L.F("ready", release.Version);
         public string VersionLine => installed != null ? (HasUpdate ? installed.Version + "  →  " + release.Version : installed.Version) : release?.Version ?? "—";
         public string SizeText => L.Size(release?.Size ?? 0);
-        public string RequiresText => L.Pick(HubModel.Current?.Catalog.Requires) is string r && r.Length > 0 ? r : "Windows 10/11";
+        public string RequiresText => L.Pick(HubModel.Current?.Catalog.Requires) is string r && r.Length > 0 ? r : L.Get("requiresDefault");
         public string[] Notes { get { var n = release?.Notes(); return n == null || n.Length == 0 ? new[] { L.Get("nonotes") } : n; } }
         public string WhatsNewTitle => release == null ? L.Get("whatsnew") : L.F("whatsnewIn", release.Version);
 
@@ -152,7 +189,7 @@ namespace Creaps.Hub
         public Command MoreCommand { get; }
     }
 
-    public sealed class HubModel : Notify
+    public sealed partial class HubModel : Notify
     {
         public static HubModel Current;
         public Catalog Catalog { get; }
@@ -189,7 +226,7 @@ namespace Creaps.Hub
             Task.Run(() => { var fresh = Catalog.Refresh(); if (fresh != null) Ui(() => AddNewApps(fresh)); });
             CheckAll();
             // The Hub can stay in the tray for days: look again every 3 hours.
-            var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromHours(3) };
+            var t = new DispatcherTimer { Interval = TimeSpan.FromHours(3) };
             t.Tick += (s, e) => CheckAll();
             t.Start();
         }
@@ -204,7 +241,7 @@ namespace Creaps.Hub
             Log.Write("catalog: new apps shown: " + string.Join(", ", added.Select(c => c.Name)));
             RefreshInstalled();
             // their releases (a check already running wouldn't include them)
-            foreach (var a in items) Task.Run(() => { var r = Releases.Latest(a.C.Repo, a.C.Name, out _); Ui(() => { a.Release = r; RaiseCounts(); }); });
+            foreach (var a in items) Task.Run(() => { var r = Releases.Latest(a.C.Repo, a.C.Name, out var result); Ui(() => { a.CheckResult = result; a.Release = r; RaiseCounts(); }); });
         }
 
         DateTime lastCheckAll;
@@ -259,11 +296,16 @@ namespace Creaps.Hub
                 {
                     var r = Releases.Latest(a.C.Repo, a.C.Name, out var result);
                     if (result == Releases.Result.Offline || result == Releases.Result.RateLimited) off = true;
-                    Ui(() => a.Release = r);
+                    Ui(() => { a.CheckResult = result; a.Release = r; });
                 });
-                Ui(() => { offline = off; Checking = false; });
+                Ui(() => { offline = off; Checking = false; OnChecked(); });
             });
         }
+
+        /// <summary>A check of all releases has finished (the Mac Hub answers its menu with it).</summary>
+        partial void OnChecked();
+        /// <summary>The user asked for a check (the button; not the timer).</summary>
+        partial void OnCheckAsked();
 
         public void RaiseCounts()
         {
@@ -285,7 +327,11 @@ namespace Creaps.Hub
             stripKey = key;
             Raise(nameof(InstalledApps)); Raise(nameof(HasInstalledApps));
         }
+#if MAC
+        static void CommandManager_Requery() => Command.RefreshAll();
+#else
         static void CommandManager_Requery() => System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+#endif
 
         // ---------------- Actions ----------------
 
@@ -296,36 +342,6 @@ namespace Creaps.Hub
                 case AppState.NotInstalled: case AppState.UpdateAvailable: Install(new List<AppItem> { a }); break;
                 case AppState.Installed: Open(a); break;
             }
-        }
-
-        public void Open(AppItem a)
-        {
-            if (a.Installed?.Exe == null) return;
-            try
-            {
-                Process.Start(new ProcessStartInfo(a.Installed.Exe) { UseShellExecute = true, WorkingDirectory = a.Installed.Dir });
-                Log.Write("open: " + a.Installed.Exe);
-            }
-            catch (Exception e) { Log.Write("open: " + e.Message); a.MessageIsError = true; a.Message = L.Get("err.open"); }
-        }
-
-        public void OpenFolder(AppItem a)
-        {
-            if (a.Installed == null) return;
-            try { Process.Start(new ProcessStartInfo("explorer.exe", Runner.Quote(a.Installed.Dir)) { UseShellExecute = true }); } catch (Exception e) { Log.Write("folder: " + e.Message); }
-        }
-
-        /// <summary>The app's own uninstaller (its window, its confirmation, its administrator prompt).</summary>
-        public void Uninstall(AppItem a)
-        {
-            if (a.Installed == null || !File.Exists(a.Installed.SetupExe)) return;
-            try
-            {
-                Process.Start(new ProcessStartInfo(a.Installed.SetupExe, "--uninstall /lang=" + L.Lang) { UseShellExecute = true });
-                watchUninstallUntil = DateTime.UtcNow.AddMinutes(5);
-                Log.Write("uninstall: started " + a.Installed.SetupExe);
-            }
-            catch (Exception e) { Log.Write("uninstall: " + e.Message); }
         }
 
         public void ShowWhatsNew(AppItem a) => OpenPageRequested?.Invoke(a, true);
@@ -344,7 +360,7 @@ namespace Creaps.Hub
         bool working;
         public bool IsBusy => Apps.Any(a => a.Busy);
         /// <summary>Setups are running (with administrator rights): the Hub must stay open until they finish.</summary>
-        public bool IsInstallingNow => Apps.Any(a => a.Phase == Phase.Permission || a.Phase == Phase.Installing || (a.Phase == Phase.Waiting && runnerActive));
+        public bool IsInstallingNow => Apps.Any(a => a.Phase == Phase.Permission || a.Phase == Phase.Installing || a.Phase == Phase.Removing || (a.Phase == Phase.Waiting && runnerActive));
         bool runnerActive;
 
         /// <summary>Closing during downloads: they are cancelled.</summary>
@@ -357,6 +373,9 @@ namespace Creaps.Hub
         /// <summary>Queues installs/updates: each is downloaded and verified, then all ready ones run with one administrator prompt.</summary>
         public void Install(IList<AppItem> apps)
         {
+#if MAC
+            if (hubUpdating) { ShowNotice(L.Get("hubUpdating")); return; }   // the Hub is about to close
+#endif
             Log.Write("install: requested " + string.Join(", ", apps.Select(x => x.Name + " " + (x.Installed?.Version ?? "-") + (x.Installed?.PerUser == true ? " (per-user)" : "") + " -> " + (x.Release?.Version ?? "no release") + (x.Busy ? " [busy]" : ""))));
             foreach (var a in apps.Where(x => !x.Busy && x.Release != null))
             {
@@ -408,6 +427,9 @@ namespace Creaps.Hub
         {
             var r = a.Release;
             var ct = a.Cts.Token;
+#if MAC
+            if (!await CanInstall(a)) return null;   // before a long download, not after it
+#endif
             string folder = Paths.Dir(Path.Combine(Paths.Downloads, Guid.NewGuid().ToString("N").Substring(0, 8)));
             string file = Path.Combine(folder, r.SetupName), sha = file + ".sha256";
             a.Phase = Phase.Downloading;
@@ -434,7 +456,7 @@ namespace Creaps.Hub
                 });
                 if (hash == null) { Fail(a, L.Get("err.hash")); TryDelete(folder); return null; }
                 a.Progress = 0.72;
-                return new SetupJob { File = file, Sha256 = hash, Desktop = !a.WasInstalled, Interactive = !a.WasInstalled };
+                return new SetupJob { File = file, Sha256 = hash, Version = r.Version, Desktop = !a.WasInstalled, Interactive = !a.WasInstalled };
             }
             catch (Exception e)
             {
@@ -445,71 +467,6 @@ namespace Creaps.Hub
                 return null;
             }
         }
-
-        async Task RunSetups(List<(AppItem app, SetupJob job)> jobs)
-        {
-            foreach (var (a, _) in jobs) a.Phase = Phase.Permission;
-            runnerActive = true;
-            try { await RunSetupsCore(jobs); } finally { runnerActive = false; }
-        }
-
-        async Task RunSetupsCore(List<(AppItem app, SetupJob job)> jobs)
-        {
-            string status = Path.Combine(Paths.Downloads, "status-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".txt");
-            File.WriteAllText(status, "");
-            // The setups close the apps they update; note what was running (and how it was started) to open it again after.
-            foreach (var (a, _) in jobs) a.RunningBefore = Restart.Snapshot(a.Installed?.Dir);
-            Log.Write("install: asking for administrator rights to run " + string.Join(", ", jobs.Select(j => Path.GetFileName(j.job.File))));
-            var p = Runner.Start(jobs.Select(j => j.job).ToList(), status, Sandbox);
-            if (p == null)
-            {
-                foreach (var (a, j) in jobs) { Fail(a, L.Get("err.declined")); TryDelete(Path.GetDirectoryName(j.File)); }
-                TryDeleteFile(status);
-                return;
-            }
-            foreach (var (a, _) in jobs) a.Phase = Phase.Waiting;
-            var seen = new HashSet<string>();
-            void Read()
-            {
-                string[] lines;
-                try { lines = File.ReadAllLines(status); } catch { return; }
-                foreach (var line in lines.Where(l => l.Length > 0 && seen.Add(l)))
-                {
-                    var parts = line.Split(' ');
-                    if (parts.Length < 2 || !int.TryParse(parts[1], out int i) || i < 0 || i >= jobs.Count) continue;
-                    var a = jobs[i].app;
-                    if (parts[0] == "start") a.Phase = Phase.Installing;
-                    else if (parts[0] == "done" && parts.Length > 2) Finish(a, int.TryParse(parts[2], out int code) ? code : 1);
-                }
-            }
-            while (!p.HasExited) { Read(); await Task.Delay(250); }
-            Read();
-            Log.Write("install: runner exit " + p.ExitCode);
-            // Anything the runner never reported (it crashed): failed.
-            foreach (var (a, _) in jobs.Where(j => j.app.Busy)) Finish(a, 1);
-            foreach (var (_, j) in jobs) TryDelete(Path.GetDirectoryName(j.File));
-            TryDeleteFile(status);
-            p.Dispose();
-        }
-
-        void Finish(AppItem a, int code)
-        {
-            Log.Write("install: " + a.Name + " exit " + code);
-            a.Installed = InstalledInfo.Find(a.C.Id);
-            a.Progress = 0;
-            // the setup window exits with 0 also when it is closed without installing: then nothing was installed
-            if (code == 0 && !a.WasInstalled && a.Installed == null) code = 2;
-            a.MessageIsError = code != 0 && code != 2;
-            a.Message = code == 0 ? (a.WasInstalled ? L.F("done.updated", a.Release?.Version) : L.Get("done.installed"))
-                : code == 2 ? L.Get("done.cancelled") : L.F("err.failed", code);   // 2: closed / cancelled in the setup window
-            a.Phase = Phase.None;
-            var again = a.RunningBefore; a.RunningBefore = null;
-            if (code == 0 && again != null && again.Count > 0) { var dir = a.Installed?.Dir; Relaunching = Task.Run(() => { Thread.Sleep(800); Restart.Relaunch(again, dir); }); }
-            RaiseCounts();
-        }
-
-        /// <summary>The last "open the updated app again" (tests wait for it).</summary>
-        public Task Relaunching = Task.CompletedTask;
 
         void Fail(AppItem a, string text)
         {
@@ -537,22 +494,6 @@ namespace Creaps.Hub
         SelfUpdate.Found hubUpdate; bool hubUpdating;
         public bool HasHubUpdate => hubUpdate != null;
         public string HubUpdateText => hubUpdating ? L.Get("hubUpdating") : hubUpdate == null ? "" : L.F("hubUpdate", hubUpdate.Version);
-
-        void ApplyHubUpdate()
-        {
-            if (IsBusy) { ShowNotice(L.Get("closeBusy")); return; }
-            hubUpdating = true; RaiseAll();
-            var f = hubUpdate;
-            Task.Run(() =>
-            {
-                bool ok = SelfUpdate.Apply(f);
-                Ui(() =>
-                {
-                    hubUpdating = false; RaiseAll();
-                    if (ok) { (Application.Current.MainWindow as MainWindow)?.ExitForUpdate(); Application.Current.Shutdown(); } else ShowNotice(L.Get("err.hub"));
-                });
-            });
-        }
 
         // ---------------- Notice (a short message at the bottom of the window) ----------------
 
@@ -591,7 +532,7 @@ namespace Creaps.Hub
         public string T_Minimize => L.Get("minimize");
         public string T_Settings => L.Get("settings");
         public string T_CheckAll => L.Get("tray.check");
-        public Command CheckAllCommand => checkAllCommand ?? (checkAllCommand = new Command(_ => { CheckAll(); ShowNotice(L.Get("checkingNow")); }, () => !checking));
+        public Command CheckAllCommand => checkAllCommand ?? (checkAllCommand = new Command(_ => { CheckAll(); ShowNotice(L.Get("checkingNow")); OnCheckAsked(); }, () => !checking));
         Command checkAllCommand;
         public string T_Close => L.Get("close");
         public string Summary

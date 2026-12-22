@@ -1,4 +1,8 @@
+#if MAC
+using Avalonia.Media;
+#else
 using System.Windows.Media;
+#endif
 
 namespace Creaps.Hub
 {
@@ -46,7 +50,13 @@ namespace Creaps.Hub
         {
             get
             {
-                if (flame == null) { flame = Geometry.Parse(FlameData); flame.Freeze(); }
+                if (flame == null)
+                {
+                    flame = Geometry.Parse(FlameData);
+#if !MAC
+                    flame.Freeze();
+#endif
+                }
                 return flame;
             }
         }

@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:h="clr-namespace:Creaps.Hub" x:Class="Creaps.Hub.HubView">
+  <!-- Card grid (home) + app page. Opening a card: its media area grows into the page's poster frame. -->
+  <Panel Name="Root" ClipToBounds="True">
+    <h:GridView Name="Cards" RenderTransformOrigin="50%,40%"/>
+    <h:PageView Name="Page" Opacity="0" IsHitTestVisible="False"/>
+    <Canvas IsHitTestVisible="False">
+      <Border Name="Ghost" IsVisible="False" ClipToBounds="True" Background="{StaticResource Media}">
+        <Panel DataContext="{Binding Selected}">
+          <Ellipse Name="GhostGlow" Fill="{Binding GlowBrush}"/>
+          <Image Name="GhostIcon" Source="{Binding Icon}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+          <Image Name="GhostPoster" Source="{Binding Poster}" IsVisible="{Binding HasPoster}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+        </Panel>
+      </Border>
+    </Canvas>
+    <!-- A screenshot shown large. ←/→ switch, Esc closes. -->
+    <Grid Name="Lightbox" IsVisible="{Binding LightboxOpen}" Background="#E60B0C0F" RowDefinitions="56,*,56">
+      <Border Grid.Row="1" Margin="96,0" CornerRadius="12" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{StaticResource Media}" BorderBrush="{StaticResource Line2}" BorderThickness="1" Padding="10" BoxShadow="0 10 40 0 #99000000">
+        <Image Source="{Binding LightboxItem.Full}" Stretch="Uniform" StretchDirection="DownOnly" MinWidth="200" MinHeight="120" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+      </Border>
+      <Button Name="LightboxClose" Classes="chrome" Width="44" Height="40" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,0"><h:GlyphIcon Glyph="&#xE711;" Size="16"/></Button>
+      <Button Name="LightboxPrev" Grid.Row="1" Classes="more" Width="48" Height="48" CornerRadius="24" HorizontalAlignment="Left" Margin="28,0,0,0"><h:GlyphIcon Glyph="&#xE76B;" Size="18"/></Button>
+      <Button Name="LightboxNext" Grid.Row="1" Classes="more" Width="48" Height="48" CornerRadius="24" HorizontalAlignment="Right" Margin="0,0,28,0"><h:GlyphIcon Glyph="&#xE76C;" Size="18"/></Button>
+      <TextBlock Grid.Row="2" Text="{Binding LightboxCounter}" Foreground="{StaticResource Text2}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Grid>
+  </Panel>
+</UserControl>

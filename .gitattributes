@@ -11,3 +11,8 @@
 *.ps1 text eol=crlf
 *.ico binary
 *.png binary
+*.axaml text eol=lf
+*.plist text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.jpg binary

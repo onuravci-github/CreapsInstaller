@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Creaps Hub for macOS (Avalonia). Catalog, release check, downloads and the app list are the same files the Windows Hub compiles. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>CreapsHub</AssemblyName>
+    <RootNamespace>Creaps.Hub</RootNamespace>
+    <Product>Creaps Hub</Product>
+    <Company>Creaps</Company>
+    <Authors>Onur AVCI</Authors>
+    <Copyright>© 2026 Onur AVCI</Copyright>
+    <!-- one version number for both systems: taken from the Windows projects -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../src/Directory.Build.props')), '(?&lt;=&lt;Version&gt;)[^&lt;]+').Value)</Version>
+    <InformationalVersion>$(Version)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DefineConstants>$(DefineConstants);MAC</DefineConstants>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <AvaloniaNameGeneratorIsEnabled>false</AvaloniaNameGeneratorIsEnabled>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+  </ItemGroup>
+
+  <!-- shared with Windows -->
+  <ItemGroup>
+    <Compile Include="..\src\Hub\Core\Base.cs;..\src\Hub\Core\Catalog.cs;..\src\Hub\Core\Images.cs;..\src\Hub\Core\Lang.cs;..\src\Hub\Core\Model.cs;..\src\Hub\Core\Releases.cs;..\src\Hub\Core\SelfUpdate.Check.cs;..\src\Hub\Ui\Brand.cs;..\shared\UpdateCheck.cs" LinkBase="Shared" />
+    <EmbeddedResource Include="..\catalog.json" LogicalName="catalog.json" Link="catalog.json" />
+    <EmbeddedResource Include="catalog.mac.json" LogicalName="catalog.mac.json" />
+    <AvaloniaResource Include="..\src\Hub\Assets\*.png;..\src\Hub\Assets\*.jpg" Link="Assets\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="menubar.png" Link="Assets\menubar.png" />
+  </ItemGroup>
+
+  <!-- self-tests: only with -p:SelfTest=true, never in a release -->
+  <PropertyGroup Condition="'$(SelfTest)' == 'true'"><DefineConstants>$(DefineConstants);LOCAL_TESTS</DefineConstants></PropertyGroup>
+  <ItemGroup Condition="'$(SelfTest)' == 'true'"><PackageReference Include="Avalonia.Headless" Version="12.2.2" /></ItemGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
+</Project>

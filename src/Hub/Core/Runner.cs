@@ -9,15 +9,6 @@ using Creaps.Updates;
 
 namespace Creaps.Hub
 {
-    /// <summary>One verified setup to run.</summary>
-    public sealed class SetupJob
-    {
-        public string File, Sha256;
-        public bool Desktop;
-        /// <summary>A new install: the setup opens its own window (install folder, shortcuts); updates run silently.</summary>
-        public bool Interactive;
-    }
-
     /// <summary>
     /// Runs several setups with one administrator prompt: the Hub starts itself elevated with --run-setups, and that copy runs
     /// each setup silently, one after another. Every setup is first copied into a folder only administrators can write to

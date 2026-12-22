@@ -51,6 +51,24 @@ bu deponun son sürümünden indirip çalıştır.
 - **Kendini günceller:** bu depoda `CreapsHub.exe` içeren daha yeni bir sürüm varsa başlık çubuğunda görünür.
 - Hub GitHub'a isteklerinden başka bir şey göndermez. Günlüğü ve önbelleği `%LOCALAPPDATA%\Creaps\Hub` içindedir.
 
+### Mac'te Creaps Hub
+
+Son sürümden `CreapsHub-<sürüm>-Mac-arm64.dmg` (Apple Silicon) ya da `-x64.dmg` (Intel) dosyasını indir, aç ve **Creaps Hub**'ı Uygulamalar'a sürükle.
+macOS 14 veya sonrası gerekir.
+
+- Aynı uygulamaları ve sayfaları gösterir. Sürümünde henüz Mac paketi olmayan uygulamada **Henüz Mac'te yok** yazar.
+- **Kurma:** Hub `<Uygulama>-<sürüm>-Mac-<arm64|x64>.zip` dosyasını indirir, SHA-256 değerini denetler, geçici bir klasöre açar, beklenen uygulama olduğuna bakar
+  ve `/Applications` klasörüne (yönetici olmayan kullanıcıda `~/Applications`) taşır. Açık uygulamadan önce kapanması istenir, zorla kapatılmaz;
+  yeni sürüm yerine konana kadar eskisi durur.
+- **Apple Silicon mı, Intel mi:** Hub Mac'in kendisine bakar ve doğru paketi seçer; kendi güncellemesinde de öyle. Apple Silicon'da bulduğu Intel sürümünü
+  bir sonraki güncellemede değiştirir. Bir sürümde yalnız öbür tür varsa bunu yazar, kurmaz.
+- **Kaldırma** uygulamayı Çöp Sepeti'ne taşır; ayarları ve kayıtlı verileri yalnız sen istersen.
+- **İlk açılış:** Creaps uygulamalarının henüz ücretli Apple sertifikası yok. Bu yüzden macOS, Hub'ı ve uygulamaların her yeni sürümünü ilk açılışta durdurur.
+  Uyarıda **Bitti**'yi seç, sonra **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç**. Hub indirdiklerini tarayıcılar gibi işaretler;
+  böylece bu denetim kurduğu uygulamaları da kapsar. Gerektiğinde bu adımları kendisi gösterir.
+- **Menü çubuğu:** ayarlardaki "Kapatınca menü çubuğunda kalsın" kurulu uygulamaların olduğu küçük bir panel verir; "Oturum açınca başlat" da oradadır.
+- Ayarlar ve günlük: `~/Library/Application Support/Creaps/Hub`, önbellek: `~/Library/Caches/Creaps.Hub`. Hub'ı kaldırmak için "Oturum açınca başlat"ı kapat, sonra Hub'ı Çöp Sepeti'ne sürükle.
+
 ### Uygulama geliştirenler için
 
 `creaps-pack`, uygulamanın yayın klasörünü ve bir `manifest.json` dosyasını kurulum dosyasına çevirir.

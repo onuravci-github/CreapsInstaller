@@ -67,6 +67,9 @@ namespace Creaps.Hub
         /// <summary>Reads the catalog from GitHub and caches it. Returns it (null if it couldn't), so new apps can be shown at once.</summary>
         public static Catalog Refresh()
         {
+#if MAC
+            MacCatalog.Refresh();
+#endif
             var text = Net.Get(Url, out int status, 10000);
             if (text == null) return null;
             try
@@ -107,6 +110,9 @@ namespace Creaps.Hub
                     a.Conflicts.Add(new CatalogConflict { Process = Str(co, "process"), Message = Dict(co, "message") });
                 c.Apps.Add(a);
             }
+#if MAC
+            MacCatalog.Apply(c);
+#endif
             return c;
         }
 
