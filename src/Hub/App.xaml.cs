@@ -117,6 +117,9 @@ namespace Creaps.Hub
                     ThreadPool.RegisterWaitForSingleObject(showEvent, (st, to) => Dispatcher.BeginInvoke(new Action(() => { w.ShowFromTray(); model.ShowTarget(Opener.Take()); })), null, -1, false);
                 if (args.Contains("--minimized") && SettingsMenu.TrayOnClose) { w.ToTray(); return; }   // starts in the tray only
                 if (args.Contains("--minimized")) { w.WindowState = WindowState.Minimized; w.ShowActivated = false; }
+#if LOCAL_TESTS || TEST_HOOKS
+                if (args.Contains("--offscreen")) { w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = -30000; w.Top = -30000; w.ShowActivated = false; }   // only its taskbar button is seen
+#endif
                 w.Show();
                 if (args.Contains("--updated")) model.ShowNotice(L.F("hub.updated", HubInfo.Version));
                 else if (!args.Contains("--minimized")) model.ShowTarget(Opener.Find(args));

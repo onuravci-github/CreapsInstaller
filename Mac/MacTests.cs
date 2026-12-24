@@ -430,10 +430,18 @@ static class MacTests
         Check("the old Hub opens", Sys.Open(bundle, new[] { "--data=" + data, "--api=" + gh.Base, "--test-hub-update" }) && Until(() => Restart.Snapshot(bundle) is { Count: 1 }, 30)); int old = Restart.Snapshot(bundle) is { Count: > 0 } l ? l[0].Pid : 0; var sw = Stopwatch.StartNew();
         Check("downloaded and checked", Until(() => Read(log).Contains("99.0.0 ready, closing to swap"), 60), sw.ElapsedMilliseconds + " ms");
         Check("the old Hub quit, the new one is in its place", Until(() => VersionAt(place, "Creaps Hub") == "99.0.0", 40), VersionAt(place, "Creaps Hub"));
-        Check("nothing hidden is left beside it", Until(() => Directory.GetDirectories(place, ".creaps-hub-*").Length == 0, 15));
         bool New() => Restart.Snapshot(bundle) is { Count: 1 } r && r[0].Pid != old && Read(log2).Contains("start: Creaps Hub 99.0.0");
-        if (!Until(New, 15)) { Console.WriteLine("NOTE  macOS asks before the new Hub's first opening (no Apple certificate), as the Hub says beforehand; allowed here by hand"); Sys.Tool("/usr/bin/xattr", 20_000, "-dr", "com.apple.quarantine", bundle); Sys.Open(bundle, new[] { "--updated" }); }
-        Check("the new Hub runs, only one", Until(New, 30), Restart.Snapshot(bundle)?.Count); Sys.Tool("/usr/sbin/screencapture", 20_000, "-x", Path.Combine(box, "after.png"));
+        if (!Until(New, 12))
+        {
+            Console.WriteLine("NOTE  macOS asks before the new Hub's first opening (no Apple certificate), as the Hub says beforehand; allowed here by hand. Meanwhile:");
+            foreach (var line in Sys.Tool("/bin/ps", 5000, "-axo", "pid=,ppid=,stat=,etime=,command=").output.Split('\n').Where(x => x.Contains("Creaps Hub.app") || x.Contains("creaps-hub-update") || x.Contains("/usr/bin/open") || x.Contains("System Settings"))) Console.WriteLine("  ps  " + (line.Length > 220 ? line[..220] : line).Replace('\n', ' '));
+            Console.WriteLine("  hidden folder: " + string.Join(", ", Directory.GetDirectories(place, ".creaps-hub-*").SelectMany(d => Directory.GetFileSystemEntries(d)).Select(Path.GetFileName))); Sys.Tool("/usr/sbin/screencapture", 20_000, "-x", Path.Combine(box, "asks.png"));
+            // the one macOS holds back is ended, then opened as after the user's permission
+            foreach (var h in Restart.Snapshot(bundle) ?? new()) try { using var hp = Process.GetProcessById(h.Pid); hp.Kill(); hp.WaitForExit(5000); } catch (Exception e) { Console.WriteLine("  " + e.Message); }
+            Sys.Tool("/usr/bin/xattr", 20_000, "-dr", "com.apple.quarantine", bundle); Thread.Sleep(1000); Sys.Open(bundle, new[] { "--updated" });
+        }
+        Check("the new Hub runs, only one", Until(New, 30), Restart.Snapshot(bundle)?.Count);
+        Check("nothing hidden is left beside it", Until(() => Directory.GetDirectories(place, ".creaps-hub-*").Length == 0, 15)); Sys.Tool("/usr/sbin/screencapture", 20_000, "-x", Path.Combine(box, "after.png"));
         foreach (var f in new[] { log, log2 }) foreach (var line in Read(f).Split('\n').Where(x => x.Contains("hub:") || x.Contains("start:") || x.Contains("test:") || x.Contains("error"))) Console.WriteLine("  log  " + line.Trim());
         Restart.Close(bundle);
     }
@@ -614,6 +622,8 @@ static class MacTests
                 var names = NativeMenu.GetMenu(Application.Current).Items.OfType<NativeMenuItem>().Where(i => i is not NativeMenuItemSeparator).Select(i => i.Header).ToArray(); bool named = new[] { "services", "hide", "hideOthers", "showAll", "quit" }.All(k => names.Contains(L.Get("bar." + k))) && names.Length == 8 && NativeMenu.GetIsNativeMenuExported(w);
                 if (!named) policyOk = false; Console.WriteLine((named ? "PASS" : "FAIL") + "  menu bar: every item has the Hub's text  [" + string.Join(" | ", names) + "]");
                 bool dock = Native.DockBadgeNow() == "1"; if (!dock) policyOk = false; Console.WriteLine((dock ? "PASS" : "FAIL") + "  the Dock icon has the number  [" + Native.DockBadgeNow() + "]");
+                // the Dock of the build machines shows no running apps until it is started again: a picture with the badge on the Hub's icon
+                if (Environment.GetEnvironmentVariable("CI") == "true") { Sys.Tool("/usr/bin/killall", 5000, "Dock"); Pump2(6); Sys.Tool("/usr/sbin/screencapture", 20_000, "-x", Path.Combine(Paths.Root, "dock.png")); }
                 w.ToMenuBar();
             }, TimeSpan.FromSeconds(3));
             DispatcherTimer.RunOnce(() => {
@@ -627,7 +637,7 @@ static class MacTests
                 bool good = native && p != null && Math.Abs(p.Position.Y - y) < 40 && y is > 10 and < 80; Console.WriteLine((good ? "PASS" : "FAIL") + "  the panel opens under the menu bar icon  [" + p?.Position + "]"); code = good && policyOk ? 0 : 1;
                 Sys.Tool("/usr/sbin/screencapture", 20_000, "-x", Path.Combine(Paths.Root, "panel.png")); Environment.Exit(code);
             }, TimeSpan.FromSeconds(3));
-            }, TimeSpan.FromSeconds(12));
+            }, TimeSpan.FromSeconds(22));
         }, TimeSpan.FromSeconds(6))).StartWithClassicDesktopLifetime(new[] { "--minimized" });
         return code;
     }

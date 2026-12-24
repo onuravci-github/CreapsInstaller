@@ -38,17 +38,27 @@ jobs:
           code=0; CREAPS_DATA_DIR=$RUNNER_TEMP/d4 ./test-app/CreapsHub --paneltest || code=$?
           mkdir -p $RUNNER_TEMP/shots; cp $RUNNER_TEMP/d4/*.png $RUNNER_TEMP/d4/hub.log $RUNNER_TEMP/shots/ || true
           exit $code
-      - name: The Hub updates itself (a real Hub in ~/Applications, fake GitHub with version 99.0.0)
-        if: always()
-        run: |
-          arch=$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)
-          dotnet publish Mac/CreapsHub.Mac.csproj -c Release -r osx-$arch --self-contained true -p:PublishSingleFile=true -p:DebugType=none -p:SelfTest=true -p:Version=99.0.0 -o $RUNNER_TEMP/next -nologo -v quiet
-          code=0; CREAPS_DATA_DIR=$RUNNER_TEMP/d5 ./test-app/CreapsHub --selfupdatetest=$RUNNER_TEMP/selfupdate --testapp=$RUNNER_TEMP/quitter --nextapp=$RUNNER_TEMP/next || code=$?
-          cp $RUNNER_TEMP/selfupdate/after.png $RUNNER_TEMP/shots/self-update.png || true
-          exit $code
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "pictures-${{ matrix.os }}", path: "${{ runner.temp }}/shots" }
+  self-update:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - name: This Hub and the next one (99.0.0)
+        run: |
+          arch=$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)
+          for v in now next; do
+            dotnet publish Mac/CreapsHub.Mac.csproj -c Release -r osx-$arch --self-contained true -p:PublishSingleFile=true -p:DebugType=none -p:SelfTest=true $([ $v = next ] && echo -p:Version=99.0.0) -o $RUNNER_TEMP/$v -nologo -v quiet
+          done
+      - name: The Hub updates itself (a real Hub in ~/Applications, fake GitHub)
+        run: CREAPS_DATA_DIR=$RUNNER_TEMP/d ${RUNNER_TEMP}/now/CreapsHub --selfupdatetest=$RUNNER_TEMP/selfupdate --testapp=$RUNNER_TEMP/now --nextapp=$RUNNER_TEMP/next
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: self-update, path: "${{ runner.temp }}/selfupdate/*.png" }
   package:
     runs-on: macos-26-intel
     timeout-minutes: 25
