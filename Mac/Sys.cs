@@ -101,6 +101,9 @@ public static class Sys
     public static void MarkDownloaded(string bundle)
     {
         if (!Mac) return;
+#if LOCAL_TESTS
+        if (TestAllowed) return;
+#endif
         var mark = $"0181;{DateTimeOffset.UtcNow.ToUnixTimeSeconds():x8};Creaps Hub;{Guid.NewGuid().ToString().ToUpperInvariant()}";
         // links are neither marked nor followed
         var opt = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
@@ -109,6 +112,10 @@ public static class Sys
     }
 
     static readonly Dictionary<string, bool> assessed = new();
+#if LOCAL_TESTS
+    /// <summary>Tests on a build machine, where nobody can press "Open Anyway": packages count as allowed.</summary>
+    public static bool TestAllowed;
+#endif
     /// <summary>Tests: the answer for NeedsApproval on a system without Gatekeeper.</summary>
     public static Func<string, bool> TestNeedsApproval;
 

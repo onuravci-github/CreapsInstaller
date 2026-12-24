@@ -412,7 +412,11 @@ static class MacTests
         try { MakeApp(apps, name, "Creaps." + name, version); a(); } finally { Directory.Delete(app, true); Directory.Move(aside, app); }
     }
 
-    /// <summary>A real Hub in ~/Applications finds the next version on a fake GitHub, downloads it, quits, is replaced and opened again.</summary>
+    /// <summary>
+    /// A real Hub in ~/Applications finds the next version on a fake GitHub, downloads it, quits, is replaced and opened again.
+    /// "--test-allowed": without the downloaded mark. With it macOS holds the new Hub back until the user allows it (seen here on
+    /// 2026-12-24: swapped, started with --updated, stopped, "open" waits), and nobody can press that button on a build machine.
+    /// </summary>
     static void SelfUpdateLive(string box, string testApp, string nextApp)
     {
         if (!Mac || Environment.GetEnvironmentVariable("CI") != "true") { Check("only on a build machine: it uses ~/Applications", false); return; }
@@ -427,19 +431,10 @@ static class MacTests
         using var gh = new FakeGitHub(); gh.Publish("onuravci-github/CreapsInstaller", "CreapsHub", "99.0.0", Zip(Hub(nextApp, "99.0.0", Path.Combine(box, "next")))); Hub(testApp, HubInfo.Version, place);
         string Read(string f) { try { using var s = new StreamReader(new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)); return s.ReadToEnd(); } catch { return ""; } }
         bool Until(Func<bool> f, int s) => SpinWait.SpinUntil(() => { Thread.Sleep(100); return f(); }, s * 1000);
-        Check("the old Hub opens", Sys.Open(bundle, new[] { "--data=" + data, "--api=" + gh.Base, "--test-hub-update" }) && Until(() => Restart.Snapshot(bundle) is { Count: 1 }, 30)); int old = Restart.Snapshot(bundle) is { Count: > 0 } l ? l[0].Pid : 0; var sw = Stopwatch.StartNew();
+        Check("the old Hub opens", Sys.Open(bundle, new[] { "--data=" + data, "--api=" + gh.Base, "--test-hub-update", "--test-allowed" }) && Until(() => Restart.Snapshot(bundle) is { Count: 1 }, 30)); int old = Restart.Snapshot(bundle) is { Count: > 0 } l ? l[0].Pid : 0; var sw = Stopwatch.StartNew();
         Check("downloaded and checked", Until(() => Read(log).Contains("99.0.0 ready, closing to swap"), 60), sw.ElapsedMilliseconds + " ms");
         Check("the old Hub quit, the new one is in its place", Until(() => VersionAt(place, "Creaps Hub") == "99.0.0", 40), VersionAt(place, "Creaps Hub"));
         bool New() => Restart.Snapshot(bundle) is { Count: 1 } r && r[0].Pid != old && Read(log2).Contains("start: Creaps Hub 99.0.0");
-        if (!Until(New, 12))
-        {
-            Console.WriteLine("NOTE  macOS asks before the new Hub's first opening (no Apple certificate), as the Hub says beforehand; allowed here by hand. Meanwhile:");
-            foreach (var line in Sys.Tool("/bin/ps", 5000, "-axo", "pid=,ppid=,stat=,etime=,command=").output.Split('\n').Where(x => x.Contains("Creaps Hub.app") || x.Contains("creaps-hub-update") || x.Contains("/usr/bin/open") || x.Contains("System Settings"))) Console.WriteLine("  ps  " + (line.Length > 220 ? line[..220] : line).Replace('\n', ' '));
-            Console.WriteLine("  hidden folder: " + string.Join(", ", Directory.GetDirectories(place, ".creaps-hub-*").SelectMany(d => Directory.GetFileSystemEntries(d)).Select(Path.GetFileName))); Sys.Tool("/usr/sbin/screencapture", 20_000, "-x", Path.Combine(box, "asks.png"));
-            // the one macOS holds back is ended, then opened as after the user's permission
-            foreach (var h in Restart.Snapshot(bundle) ?? new()) try { using var hp = Process.GetProcessById(h.Pid); hp.Kill(); hp.WaitForExit(5000); } catch (Exception e) { Console.WriteLine("  " + e.Message); }
-            Sys.Tool("/usr/bin/xattr", 20_000, "-dr", "com.apple.quarantine", bundle); Thread.Sleep(1000); Sys.Open(bundle, new[] { "--updated" });
-        }
         Check("the new Hub runs, only one", Until(New, 30), Restart.Snapshot(bundle)?.Count);
         Check("nothing hidden is left beside it", Until(() => Directory.GetDirectories(place, ".creaps-hub-*").Length == 0, 15)); Sys.Tool("/usr/sbin/screencapture", 20_000, "-x", Path.Combine(box, "after.png"));
         foreach (var f in new[] { log, log2 }) foreach (var line in Read(f).Split('\n').Where(x => x.Contains("hub:") || x.Contains("start:") || x.Contains("test:") || x.Contains("error"))) Console.WriteLine("  log  " + line.Trim());

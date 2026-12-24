@@ -19,6 +19,7 @@ static class Program
 #if LOCAL_TESTS
         if (args.FirstOrDefault(a => a.StartsWith("--data=")) is { } own) Paths.Root = own["--data=".Length..];   // opened by the live test: "open" passes no environment
         if (args.FirstOrDefault(a => a.StartsWith("--api=http://localhost:")) is { } api) Creaps.Updates.UpdateCheck.ApiBase = Creaps.Updates.UpdateCheck.DownloadBase = api["--api=".Length..];
+        Sys.TestAllowed = args.Contains("--test-allowed");
 #endif
         HubSettings.Load();
         if (HubSettings.Current.Language is "en" or "tr") L.Lang = HubSettings.Current.Language;
