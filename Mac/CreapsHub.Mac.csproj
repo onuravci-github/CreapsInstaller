@@ -34,7 +34,7 @@
 
   <!-- shared with Windows -->
   <ItemGroup>
-    <Compile Include="..\src\Hub\Core\Base.cs;..\src\Hub\Core\Catalog.cs;..\src\Hub\Core\Images.cs;..\src\Hub\Core\Lang.cs;..\src\Hub\Core\Model.cs;..\src\Hub\Core\Releases.cs;..\src\Hub\Core\SelfUpdate.Check.cs;..\src\Hub\Ui\Brand.cs;..\shared\UpdateCheck.cs" LinkBase="Shared" />
+    <Compile Include="..\src\Hub\Core\Base.cs;..\src\Hub\Core\Catalog.cs;..\src\Hub\Core\Images.cs;..\src\Hub\Core\Lang.cs;..\src\Hub\Core\Model.cs;..\src\Hub\Core\Model.Updates.cs;..\src\Hub\Core\Releases.cs;..\src\Hub\Core\SelfUpdate.Check.cs;..\src\Hub\Ui\Brand.cs;..\shared\UpdateCheck.cs" LinkBase="Shared" />
     <EmbeddedResource Include="..\catalog.json" LogicalName="catalog.json" Link="catalog.json" />
     <EmbeddedResource Include="catalog.mac.json" LogicalName="catalog.mac.json" />
     <!-- a poster made with the Mac app (Mac\Posters\Tidy-poster.jpg, once there is one) takes the place of the Windows one -->

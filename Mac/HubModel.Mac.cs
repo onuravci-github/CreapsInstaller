@@ -22,27 +22,6 @@ public sealed partial class HubModel
     HubDialog dialog;
     public HubDialog Dialog { get => dialog; set { dialog = value; Raise(nameof(Dialog)); } }
 
-    /// <summary>The user asked for the check: say what it found.</summary>
-    partial void OnCheckAsked() => answerCheck = true;
-    bool answerCheck;
-
-    partial void OnChecked()
-    {
-        if (!answerCheck) return;
-        answerCheck = false;
-        int n = Apps.Count(a => a.HasUpdate);
-        if (n > 0) ShowNotice(n == 1 ? L.Get("check.one") : L.F("check.many", n));
-        else if (offline || Apps.Any(a => a.CheckResult == Releases.Result.Failed)) ShowNotice(L.Get("mac.unknown"));
-        else if (HasHubUpdate) ShowNotice(HubUpdateText);
-        else ShowNotice(L.Get("check.none"));
-    }
-
-    /// <summary>Asked by the user: always answers, also when a check is already running.</summary>
-    public void CheckNow()
-    {
-        if (checking) { answerCheck = true; ShowNotice(L.Get("checkingNow")); } else CheckAllCommand.Execute(null);
-    }
-
     static (string, string, Func<bool>) CloseButton(string key = "close") => (L.Get(key), "", () => true);
 
     // ---------------- Open ----------------
@@ -240,7 +219,7 @@ public sealed partial class HubModel
     {
         if (IsBusy) { ShowNotice(L.Get("closeBusy")); return; }
         if (!SelfUpdate.CanUpdate) { ShowNotInApplications(); return; }
-        var f = hubUpdate;
+        var f = hubUpdate; HubCardOpen = false;
         var d = new HubDialog
         {
             Title = L.F("hubUpdate.title", f.Version), Text = L.Get("hubUpdate.text"), Note = L.Get("allow.note"),
@@ -254,16 +233,7 @@ public sealed partial class HubModel
     void DownloadHubUpdate(SelfUpdate.Found f)
     {
         if (IsBusy) { ShowNotice(L.Get("closeBusy")); return; }   // an install was started while the question was open
-        hubUpdating = true; RaiseAll();
-        Task.Run(() =>
-        {
-            var error = SelfUpdate.Apply(f);
-            Ui(() =>
-            {
-                hubUpdating = false; RaiseAll();
-                if (error == null) App.Quit(); else ShowNotice(L.Get(error));
-            });
-        });
+        RunHubUpdate(f, App.Quit);
     }
 
     public void ShowNotInApplications()

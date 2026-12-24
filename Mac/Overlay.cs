@@ -141,7 +141,7 @@ public sealed class Overlay : Panel
         l.Children.Add(MenuRow("\uE774", L.Get("language"), () => model.LangCommand.Execute(null), keepOpen: true));
         l.Children.Add(Line());
         l.Children.Add(MenuRow("\uEA18", L.Get("settings.why"), ShowWhy));
-        var v = Ui.Text("Creaps Hub " + HubInfo.Version, 12, "Text3"); v.Margin = new Thickness(38, 6, 8, 6); l.Children.Add(v);
+        l.Children.Add(MenuRow("\uE72C", "Creaps Hub " + HubInfo.Version, () => { model.HubCardOpen = true; if (!model.HasHubUpdate) model.HubCheckCommand.Execute(null); }));
         return l;
     });
 

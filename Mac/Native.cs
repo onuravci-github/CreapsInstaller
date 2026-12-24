@@ -210,7 +210,10 @@ public static unsafe class Native
     }
 
     [DllImport(ObjC, EntryPoint = "objc_msgSend")] static extern void SendFrame(IntPtr obj, IntPtr sel, NSRect r);
-    [DllImport(ObjC, EntryPoint = "objc_msgSend")] static extern IntPtr SendPoint(IntPtr obj, IntPtr sel, double x, double y);
+    /// <summary>Where a view sits in the one around it.</summary>
+    public static void SetFrame(IntPtr view, NSRect r) => SendFrame(view, Sel("setFrame:"), r);
+    [StructLayout(LayoutKind.Sequential)] public struct NSPoint { public double X, Y; }
+    [DllImport(ObjC, EntryPoint = "objc_msgSend")] public static extern IntPtr SendPoint(IntPtr obj, IntPtr sel, double x, double y);
     [DllImport(ObjC)] static extern IntPtr object_getClassName(IntPtr obj);
 
     static IntPtr[] WindowButtons(IntPtr w) => new nint[] { 0, 1, 2 }.Select(i => SendInt(w, Sel("standardWindowButton:"), i)).ToArray();   // close, minimize, zoom
@@ -257,12 +260,26 @@ public static unsafe class Native
     /// <summary>The system's own "About" window; it takes icon and version from Info.plist.</summary>
     public static void ShowAbout() { if (Mac) Send(Send(objc_getClass("NSApplication"), Sel("sharedApplication")), Sel("orderFrontStandardAboutPanel:"), IntPtr.Zero); }
 
+    static string dockBadge = "";
+    /// <summary>The red badge macOS draws on the Dock icon; "" takes it away.</summary>
+    public static void DockBadge(string text)
+    {
+        dockBadge = text;
+        if (!Mac) return;
+        var tile = Send(Send(objc_getClass("NSApplication"), Sel("sharedApplication")), Sel("dockTile"));
+        Send(tile, Sel("setBadgeLabel:"), text.Length == 0 ? IntPtr.Zero : Str(text));
+    }
+#if LOCAL_TESTS
+    public static string DockBadgeNow() => Marshal.PtrToStringUTF8(Send(Send(Send(Send(objc_getClass("NSApplication"), Sel("sharedApplication")), Sel("dockTile")), Sel("badgeLabel")), Sel("UTF8String")));
+#endif
+
     /// <summary>With the window closed to the menu bar the Hub has no Dock icon.</summary>
     public static void ShowInDock(bool show)
     {
         if (!Mac) return;
         var app = Send(objc_getClass("NSApplication"), Sel("sharedApplication"));
         SendInt(app, Sel("setActivationPolicy:"), show ? 0 : 1);
+        if (show) DockBadge(dockBadge);   // the icon is a new one
         if (show) SendInt(app, Sel("activateIgnoringOtherApps:"), 1);
     }
 }

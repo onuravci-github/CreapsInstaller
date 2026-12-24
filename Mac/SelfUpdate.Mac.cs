@@ -47,7 +47,8 @@ public static partial class SelfUpdate
         """;
 
     /// <summary>Null: the script waits for this Hub to quit. Otherwise a text key.</summary>
-    public static string Apply(Found f)
+    /// <param name="progress">(received, total) of the package, while it downloads.</param>
+    public static string Apply(Found f, Action<long, long> progress = null)
     {
         string work = Paths.Dir(Path.Combine(Paths.Downloads, "hub-" + Guid.NewGuid().ToString("N")[..8]));
         MacInstaller.Staged s = null;
@@ -58,7 +59,7 @@ public static partial class SelfUpdate
             if (MacInstaller.Place(Id, BundleName, Path.GetDirectoryName(bundle)) != bundle) throw new InstallException("err.folder", "can't write to " + Path.GetDirectoryName(bundle));
             string name = Asset(f.Version), zip = Path.Combine(work, name), sha = zip + ".sha256";
             UpdateCheck.Download(f.ShaUrl, sha, Net.UserAgent, null, () => false);
-            UpdateCheck.Download(f.Url, zip, Net.UserAgent, null, () => false);
+            UpdateCheck.Download(f.Url, zip, Net.UserAgent, progress, () => false);
             var expected = UpdateCheck.ExpectedHash(File.ReadAllText(sha), name);
             if (expected == null || expected != UpdateCheck.HexSha256(zip)) throw new InstallException("err.hash", "SHA-256 mismatch");
             s = MacInstaller.Stage(zip, Id, BundleName, f.Version, Path.GetDirectoryName(bundle));
@@ -71,7 +72,7 @@ public static partial class SelfUpdate
         {
             Log.Write("hub: update failed: " + e);
             s?.Discard();
-            return (e as InstallException)?.Key is "err.hash" or "err.system" or "err.folder" ? ((InstallException)e).Key : "err.hub";
+            return (e as InstallException)?.Key is "err.hash" or "err.system" or "err.folder" ? ((InstallException)e).Key : e is System.Net.WebException w ? w.Response == null ? "err.offline" : "err.download" : "err.hub";
         }
         finally { Sys.TryDelete(work); }
     }

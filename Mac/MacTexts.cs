@@ -11,19 +11,14 @@ public static class MacTexts
         ["settings.place"] = new[] { "Available once the Hub is in Applications", "Hub, Uygulamalar klasöründeyken açılabilir" },
         ["settings.why"] = new[] { "Why does macOS ask about the apps?", "macOS uygulamaları neden soruyor?" },
         ["flyout.quit"] = new[] { "Quit", "Çık" },
-        ["flyout.update1"] = new[] { "1 update ready · Update", "1 güncelleme hazır · Güncelle" },
         ["tray.exit"] = new[] { "Quit Creaps Hub", "Creaps Hub'dan çık" },
         ["requiresDefault"] = new[] { "macOS 14 or later", "macOS 14 veya sonrası" },
         ["unavailable"] = new[] { "Not on Mac yet", "Henüz Mac'te yok" },
         ["mac.checking"] = new[] { "Checking…", "Denetleniyor…" },
-        ["mac.unknown"] = new[] { "Couldn't check. Try again later.", "Denetlenemedi. Sonra yeniden dene." },
         ["only.intel"] = new[] { "Only for Intel Macs so far", "Şimdilik yalnız Intel Mac'ler için" },
         ["only.silicon"] = new[] { "Only for Apple Silicon Macs (M1 and later)", "Yalnız Apple Silicon Mac'ler için (M1 ve sonrası)" },
         ["only.new.intel"] = new[] { "Installed · {0}. {1} is only for Intel Macs.", "Kurulu · {0}. {1} yalnız Intel Mac'ler için." },
         ["only.new.silicon"] = new[] { "Installed · {0}. {1} is only for Apple Silicon.", "Kurulu · {0}. {1} yalnız Apple Silicon için." },
-        ["check.none"] = new[] { "Everything is up to date.", "Her şey güncel." },
-        ["check.one"] = new[] { "1 update is ready.", "1 güncelleme hazır." },
-        ["check.many"] = new[] { "{0} updates are ready.", "{0} güncelleme hazır." },
         ["allow.again"] = new[]
         {
             "macOS asks once for each new version. If the app had permissions such as screen recording, macOS may have forgotten them: in Privacy & Security, remove it from that list and add it again.",
@@ -50,7 +45,6 @@ public static class MacTexts
         ["bar.minimize"] = new[] { "Minimize", "Küçült" },
         ["bar.zoom"] = new[] { "Zoom", "Büyüt" },
 
-        ["later"] = new[] { "Later", "Sonra" },
         ["ok"] = new[] { "OK", "Tamam" },
 
         // first opening: macOS asks the user
@@ -99,7 +93,6 @@ public static class MacTexts
             "Hub yeni sürümü indirir, kapanır ve yeniden açılır. macOS yeni sürümü yeni bir indirme gibi denetler, bu yüzden bir kez daha sorar:",
         },
         ["hubUpdate.step1"] = new[] { "When macOS shows its warning, choose Done, not Move to Trash.", "macOS uyarı gösterince Çöp Sepeti'ne Taşı'yı değil, Bitti'yi seç." },
-        ["hub.updated"] = new[] { "Creaps Hub is now {0}.", "Creaps Hub artık {0} sürümünde." },
         ["place.title"] = new[] { "Move Creaps Hub to Applications", "Creaps Hub'ı Uygulamalar'a taşı" },
         ["place.text"] = new[] { "The Hub is running from another place. From Applications it can update itself and start at login.", "Hub başka bir yerden çalışıyor. Uygulamalar klasöründeyken kendini güncelleyebilir ve oturum açınca başlayabilir." },
         ["place.step2"] = new[] { "In Finder, drag it to the Applications folder.", "Finder'da onu Uygulamalar klasörüne sürükle." },

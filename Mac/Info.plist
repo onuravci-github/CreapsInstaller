@@ -13,6 +13,8 @@
   <key>CFBundleLocalizations</key><array><string>en</string><string>tr</string></array>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+  <!-- the apps open the Hub at their update: creapshub://show/Creaps.Tidy -->
+  <key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>Creaps.Hub</string><key>CFBundleURLSchemes</key><array><string>creapshub</string></array></dict></array>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>© 2026 Onur AVCI</string>
 </dict></plist>

@@ -59,7 +59,7 @@ namespace Creaps.Hub
                     Log.Write("install: copied " + Paths.Exe + " (" + mine + ") -> " + InstalledExe + (theirs != null ? " (was " + theirs + ")" : ""));
                 }
                 else Log.Write("install: " + InstalledExe + " " + theirs + " is current; handing over");
-                var keep = args.Where(a => a.StartsWith("--lang=") || a == "--minimized" || a == "--updated").ToList();
+                var keep = args.Where(a => a.StartsWith("--lang=") || a.StartsWith("--show=") || a == "--minimized" || a == "--updated").ToList();
                 keep.Add("\"--installed-from=" + Paths.Exe + "\"");
                 Process.Start(new ProcessStartInfo(InstalledExe, string.Join(" ", keep)) { UseShellExecute = true, WorkingDirectory = Dir });
                 return true;

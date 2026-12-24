@@ -34,6 +34,8 @@ public partial class App : Application
             window = new MainWindow(model);
             if (HubSettings.Current is { Width: >= 900, Height: >= 560 } s) { window.Width = s.Width; window.Height = s.Height; }
             L.Changed += () => { HubSettings.Current.Language = L.Lang; HubSettings.Current.Save(); NameMenu(); };
+            void Dock() => Native.DockBadge(HubModel.BadgeNumber(model.UpdateCount));
+            model.UpdatesChanged += Dock;
             LoginItem.AtStart();
             model.Start();
 
@@ -41,6 +43,7 @@ public partial class App : Application
             ShowStatusItem(HubSettings.Current.KeepInMenuBar || hidden);
             if (hidden) { Native.ShowInDock(false); DispatcherTimer.RunOnce(() => { if (!window.IsVisible) Native.Deactivate(); }, TimeSpan.FromSeconds(0.5)); }
             else window.Show();
+            if (args.FirstOrDefault(a => a.StartsWith("--show=")) is { } show) model.ShowTarget(show["--show=".Length..]);
             if (args.Contains("--updated")) model.ShowNotice(L.F("hub.updated", HubInfo.Version));
             else if (args.Contains("--update-failed")) model.ShowUpdateFailed();
             else if (Sys.Mac && SelfUpdate.Bundle == null && !HubSettings.Current.PlaceHintShown) { HubSettings.Current.PlaceHintShown = true; HubSettings.Current.Save(); model.ShowNotInApplications(); }
@@ -49,6 +52,14 @@ public partial class App : Application
             life.ShutdownRequested += (_, e) => { if (!quitting && !window.MayQuit()) e.Cancel = true; };
             life.Exit += (_, _) => StatusItem.Hide();
 #if LOCAL_TESTS
+            // the self-update test: presses the Hub's own "Update", then the main button of the explanation
+            if (args.Contains("--test-hub-update"))
+                Dispatcher.UIThread.Post(async () =>
+                {
+                    for (int i = 0; i < 300 && !model.HubUpdateCommand.CanExecute(null); i++) await Task.Delay(100);
+                    model.HubUpdateCommand.Execute(null); await Task.Delay(300);
+                    Log.Write("test: " + (model.Dialog?.Title ?? "no question")); if (model.Dialog is { } q && q.Buttons[^1].run()) model.Dialog = null;
+                });
             // the live test asks this app to quit: did it hear the question, did it leave by itself?
             if (args.Any(a => a.StartsWith("--data=")))
             {
@@ -57,7 +68,12 @@ public partial class App : Application
             }
 #endif
             // a click on the Dock icon, or opening the Hub again while its window is hidden
-            if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime act) act.Activated += (_, e) => { if (e.Kind == ActivationKind.Reopen) window.BringToFront(); };
+            if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime act) act.Activated += (_, e) =>
+            {
+                if (e.Kind == ActivationKind.Reopen) window.BringToFront();
+                // an app opened the Hub for its update: creapshub://show/Creaps.Tidy
+                if (e is ProtocolActivatedEventArgs { Uri: { Scheme: "creapshub", Host: "show" } uri }) { window.BringToFront(); model.ShowTarget(uri.AbsolutePath.Trim('/')); }
+            };
         }
         Dispatcher.UIThread.Post(NameMenu);   // Avalonia has added its own items by now
         base.OnFrameworkInitializationCompleted();

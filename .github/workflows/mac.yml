@@ -38,6 +38,14 @@ jobs:
           code=0; CREAPS_DATA_DIR=$RUNNER_TEMP/d4 ./test-app/CreapsHub --paneltest || code=$?
           mkdir -p $RUNNER_TEMP/shots; cp $RUNNER_TEMP/d4/*.png $RUNNER_TEMP/d4/hub.log $RUNNER_TEMP/shots/ || true
           exit $code
+      - name: The Hub updates itself (a real Hub in ~/Applications, fake GitHub with version 99.0.0)
+        if: always()
+        run: |
+          arch=$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)
+          dotnet publish Mac/CreapsHub.Mac.csproj -c Release -r osx-$arch --self-contained true -p:PublishSingleFile=true -p:DebugType=none -p:SelfTest=true -p:Version=99.0.0 -o $RUNNER_TEMP/next -nologo -v quiet
+          code=0; CREAPS_DATA_DIR=$RUNNER_TEMP/d5 ./test-app/CreapsHub --selfupdatetest=$RUNNER_TEMP/selfupdate --testapp=$RUNNER_TEMP/quitter --nextapp=$RUNNER_TEMP/next || code=$?
+          cp $RUNNER_TEMP/selfupdate/after.png $RUNNER_TEMP/shots/self-update.png || true
+          exit $code
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "pictures-${{ matrix.os }}", path: "${{ runner.temp }}/shots" }
@@ -59,6 +67,11 @@ jobs:
           screencapture -x "$RUNNER_TEMP/x/desktop.png" || true
           cp ~/Library/Application\ Support/Creaps/Hub/hub.log "$RUNNER_TEMP/x/" && cat "$RUNNER_TEMP/x/hub.log"
           ps -axo pid=,rss=,comm= | grep -F "Creaps Hub.app/Contents/MacOS/CreapsHub"
+      - name: An app opens the Hub at its own update
+        run: |
+          open "creapshub://show/hub" && sleep 4
+          screencapture -x "$RUNNER_TEMP/x/opened-for-hub.png" || true
+          grep -F "opened for the Hub's own update" ~/Library/Application\ Support/Creaps/Hub/hub.log
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: desktop, path: "${{ runner.temp }}/x" }

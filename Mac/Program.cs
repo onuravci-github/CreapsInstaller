@@ -6,6 +6,7 @@ namespace Creaps.Hub;
 /// <summary>
 /// CreapsHub              the Hub
 ///   --minimized          only the menu bar icon (start at login)
+///   --show=Creaps.Tidy   show this app's update ("hub": the Hub's own); creapshub://show/Creaps.Tidy does the same, also when it is open
 ///   --updated, --update-failed   internal: started again by its own update
 /// Test builds: --enginetest, --shots, --livetest (MacTests.cs)
 /// </summary>
@@ -17,6 +18,7 @@ static class Program
         if (Environment.GetEnvironmentVariable("CREAPS_DATA_DIR") is { Length: > 0 } data) Paths.Root = Path.GetFullPath(data);
 #if LOCAL_TESTS
         if (args.FirstOrDefault(a => a.StartsWith("--data=")) is { } own) Paths.Root = own["--data=".Length..];   // opened by the live test: "open" passes no environment
+        if (args.FirstOrDefault(a => a.StartsWith("--api=http://localhost:")) is { } api) Creaps.Updates.UpdateCheck.ApiBase = Creaps.Updates.UpdateCheck.DownloadBase = api["--api=".Length..];
 #endif
         HubSettings.Load();
         if (HubSettings.Current.Language is "en" or "tr") L.Lang = HubSettings.Current.Language;

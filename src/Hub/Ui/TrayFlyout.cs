@@ -32,6 +32,7 @@ namespace Creaps.Hub
         {
             if (Current != null) { Current.CloseNow(); return; }
             if ((DateTime.UtcNow - lastClosed).TotalMilliseconds < 350) return;
+            if (!model.IsBusy) model.RefreshInstalled();   // an app may have updated itself since the last look
             Current = new TrayFlyout(model, openHub);
             Current.ShowNearTray();
         }
@@ -69,6 +70,7 @@ namespace Creaps.Hub
             var brand = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             brand.Children.Add(new Path { Data = Brand.Flame, Fill = R("Text1"), Stretch = Stretch.Uniform, Height = 17, VerticalAlignment = VerticalAlignment.Center });
             brand.Children.Add(new TextBlock { Text = "Creaps Hub", FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = R("Text1"), Margin = new Thickness(8, 0, 0, 1), VerticalAlignment = VerticalAlignment.Center });
+            if (model.HasHubUpdate) { var dot = Dot(new Thickness(6, 1, 0, 0)); dot.VerticalAlignment = VerticalAlignment.Center; brand.Children.Add(dot); }
             head.Children.Add(brand);
             var openLink = Link("\uE8A7", L.Get("flyout.openHub"), () => { CloseNow(); openHub(); });
             Grid.SetColumn(openLink, 1);
@@ -91,11 +93,11 @@ namespace Creaps.Hub
             }
 
             // Updates waiting: one quiet line at the bottom
-            int n = model.Apps.Count(a => a.HasUpdate);
+            int n = model.UpdateCount;
             if (n > 0)
             {
                 stack.Children.Add(new Border { Height = 1, Background = R("Line"), Margin = new Thickness(2, 10, 2, 8) });
-                var up = Link("\uE896", L.F("flyout.updates", n), () =>
+                var up = Link("\uE896", model.PanelUpdateText, () =>
                 {
                     CloseNow(); openHub();
                     if (model.UpdateAllCommand.CanExecute(null)) model.UpdateAllCommand.Execute(null);
@@ -130,8 +132,8 @@ namespace Creaps.Hub
             var inner = new Grid();
             inner.Children.Add(glow); inner.Children.Add(img); inner.Children.Add(name);
             // a small dot when this app has an update
-            if (a.HasUpdate)
-                inner.Children.Add(new Ellipse { Width = 7, Height = 7, Fill = R("Accent"), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 7, 14, 0) });
+            if (a.IsOutdated)
+                inner.Children.Add(Dot(new Thickness(0, 4, 14, 0)));
             var tile = new Border
             {
                 Width = Tile - 6, Height = Tile - 6, Margin = new Thickness(3), CornerRadius = new CornerRadius(10),
@@ -143,6 +145,9 @@ namespace Creaps.Hub
             tile.MouseLeftButtonUp += (s, e) => { CloseNow(); model.Open(a); };
             return tile;
         }
+
+        /// <summary>The red dot: something is waiting here. The ring in the panel's colour sets it apart from the icon.</summary>
+        static Ellipse Dot(Thickness margin) => new Ellipse { Width = 13, Height = 13, Fill = R("BadgeRed"), Stroke = C(0x17, 0x19, 0x1F), StrokeThickness = 2, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = margin };
 
         static FrameworkElement Link(string glyph, string text, Action run, bool accent = false)
         {
@@ -178,7 +183,7 @@ namespace Creaps.Hub
             BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(110)));
         }
 
-        void CloseNow()
+        public void CloseNow()
         {
             if (closing) return;
             closing = true;

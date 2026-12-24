@@ -132,10 +132,12 @@ namespace Creaps.Hub
         public AppState State =>
             Busy ? AppState.Installing :
             installed == null ? AppState.NotInstalled :
-            release != null && UpdateCheck.CompareVersions(release.Version, installed.Version) > 0 ? AppState.UpdateAvailable :
+            IsOutdated ? AppState.UpdateAvailable :
             AppState.Installed;
 
         public bool HasUpdate => State == AppState.UpdateAvailable;
+        /// <summary>Installed, and a newer version is out (also true while that one is being installed).</summary>
+        public bool IsOutdated => installed != null && release != null && UpdateCheck.CompareVersions(release.Version, installed.Version) > 0;
         public bool IsInstalling => Busy;
         public bool IsInstalled => installed != null;
         public bool ActionEnabled => !Busy && (installed != null ? (HasUpdate || installed.Exe != null) : release != null);
@@ -162,7 +164,7 @@ namespace Creaps.Hub
                 if (!string.IsNullOrEmpty(message)) return message;
                 if (installed != null) return L.F("installed", installed.Version);
                 #if MAC
-                if (release == null) return L.Get(result == null ? "mac.checking" : result == Releases.Result.NotFound ? "unavailable" : "mac.unknown");
+                if (release == null) return L.Get(result == null ? "mac.checking" : result == Releases.Result.NotFound ? "unavailable" : "check.unknown");
 #endif
                 return release == null ? L.Get("unavailable") : L.Get("notInstalled");
             }
@@ -210,10 +212,9 @@ namespace Creaps.Hub
             Catalog = catalog;
             foreach (var c in catalog.Apps) Apps.Add(new AppItem(c, this));
             InstallAllCommand = new Command(_ => Install(Apps.Where(a => a.State == AppState.NotInstalled || a.HasUpdate).ToList()), () => Apps.Any(a => !a.Busy && (a.HasUpdate || (a.State == AppState.NotInstalled && a.Release != null))));
-            UpdateAllCommand = new Command(_ => Install(Apps.Where(a => a.HasUpdate).ToList()), () => Apps.Any(a => a.HasUpdate && !a.Busy));
+            UpdateAllCommand = new Command(_ => UpdateAll(), () => !hubUpdating && (HubCanUpdate || Apps.Any(a => a.HasUpdate)));
             LangCommand = new Command(_ => L.Set(L.Lang == "tr" ? "en" : "tr"));
-            HubUpdateCommand = new Command(_ => ApplyHubUpdate(), () => hubUpdate != null && !hubUpdating);
-            L.Changed += () => { foreach (var a in Apps) a.RaiseAll(); RaiseAll(); };
+            L.Changed += () => { foreach (var a in Apps) a.RaiseAll(); RaiseAll(); RaiseUpdates(); };
             timer.Tick += (s, e) => Tick();
             timer.Start();
         }
@@ -225,9 +226,9 @@ namespace Creaps.Hub
             RefreshInstalled();
             Task.Run(() => { var fresh = Catalog.Refresh(); if (fresh != null) Ui(() => AddNewApps(fresh)); });
             CheckAll();
-            // The Hub can stay in the tray for days: look again every 3 hours.
-            var t = new DispatcherTimer { Interval = TimeSpan.FromHours(3) };
-            t.Tick += (s, e) => CheckAll();
+            // The Hub can stay in the tray for days: see LookAgain.
+            var t = new DispatcherTimer { Interval = TimeSpan.FromMinutes(2) };
+            t.Tick += (s, e) => LookAgain(DateTime.UtcNow);
             t.Start();
         }
 
@@ -243,19 +244,6 @@ namespace Creaps.Hub
             // their releases (a check already running wouldn't include them)
             foreach (var a in items) Task.Run(() => { var r = Releases.Latest(a.C.Repo, a.C.Name, out var result); Ui(() => { a.CheckResult = result; a.Release = r; RaiseCounts(); }); });
         }
-
-        DateTime lastCheckAll;
-
-        /// <summary>Apps' releases and the Hub's own update.</summary>
-        public void CheckAll()
-        {
-            lastCheckAll = DateTime.UtcNow;
-            CheckReleases();
-            Task.Run(() => { var f = SelfUpdate.Check(Catalog.HubRepo); if (f != null) Ui(() => { hubUpdate = f; RaiseAll(); }); });
-        }
-
-        /// <summary>Back from the tray: check again if the last check is over 30 minutes old.</summary>
-        public void CheckIfStale() { if ((DateTime.UtcNow - lastCheckAll).TotalMinutes > 30 && !IsBusy) CheckAll(); }
 
         public void RefreshInstalled()
         {
@@ -282,13 +270,14 @@ namespace Creaps.Hub
             }
         }
 
-        bool checking, offline;
-        public bool Checking { get => checking; set { checking = value; RaiseCounts(); } }
+        bool appsChecking, offline;
+        /// <summary>A check of the apps or of the Hub itself is running.</summary>
+        public bool Checking => appsChecking || hubChecking;
 
         public void CheckReleases()
         {
-            if (checking) return;
-            Checking = true;
+            if (appsChecking) return;
+            appsChecking = true; RaiseCounts();
             Task.Run(() =>
             {
                 bool off = false;
@@ -298,19 +287,15 @@ namespace Creaps.Hub
                     if (result == Releases.Result.Offline || result == Releases.Result.RateLimited) off = true;
                     Ui(() => { a.CheckResult = result; a.Release = r; });
                 });
-                Ui(() => { offline = off; Checking = false; OnChecked(); });
+                Ui(() => { offline = off; appsChecking = false; RaiseCounts(); CheckDone(); });
             });
         }
-
-        /// <summary>A check of all releases has finished (the Mac Hub answers its menu with it).</summary>
-        partial void OnChecked();
-        /// <summary>The user asked for a check (the button; not the timer).</summary>
-        partial void OnCheckAsked();
 
         public void RaiseCounts()
         {
             Raise(nameof(Summary)); Raise(nameof(UpdateAllText)); Raise(nameof(HasUpdates)); Raise(nameof(CanInstallAll)); Raise(nameof(IsBusy));
             RaiseInstalledStrip();
+            RaiseUpdates();
             CommandManager_Requery();
         }
 
@@ -373,9 +358,7 @@ namespace Creaps.Hub
         /// <summary>Queues installs/updates: each is downloaded and verified, then all ready ones run with one administrator prompt.</summary>
         public void Install(IList<AppItem> apps)
         {
-#if MAC
             if (hubUpdating) { ShowNotice(L.Get("hubUpdating")); return; }   // the Hub is about to close
-#endif
             Log.Write("install: requested " + string.Join(", ", apps.Select(x => x.Name + " " + (x.Installed?.Version ?? "-") + (x.Installed?.PerUser == true ? " (per-user)" : "") + " -> " + (x.Release?.Version ?? "no release") + (x.Busy ? " [busy]" : ""))));
             foreach (var a in apps.Where(x => !x.Busy && x.Release != null))
             {
@@ -421,6 +404,7 @@ namespace Creaps.Hub
                 }
             }
             finally { working = false; RaiseCounts(); }
+            HubAfterApps();
         }
 
         async Task<SetupJob> Download(AppItem a)
@@ -489,12 +473,6 @@ namespace Creaps.Hub
         static void TryDelete(string dir) { try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { } }
         static void TryDeleteFile(string f) { try { File.Delete(f); } catch { } }
 
-        // ---------------- The Hub's own update ----------------
-
-        SelfUpdate.Found hubUpdate; bool hubUpdating;
-        public bool HasHubUpdate => hubUpdate != null;
-        public string HubUpdateText => hubUpdating ? L.Get("hubUpdating") : hubUpdate == null ? "" : L.F("hubUpdate", hubUpdate.Version);
-
         // ---------------- Notice (a short message at the bottom of the window) ----------------
 
         string notice; DispatcherTimer noticeTimer;
@@ -524,7 +502,7 @@ namespace Creaps.Hub
         public string LightboxCounter => LightboxOpen ? (lightbox + 1) + " / " + selected.Screens.Count : "";
 
         public string InstallAllText => L.Get("installAll");
-        public string UpdateAllText => L.F("updateAll", Apps.Count(a => a.HasUpdate));
+        public string UpdateAllText => L.F("updateAll", Apps.Count(a => a.HasUpdate) + (HubCanUpdate ? 1 : 0));
         public bool HasUpdates => Apps.Any(a => a.HasUpdate);
         public bool CanInstallAll => Apps.Any(a => a.State == AppState.NotInstalled && a.Release != null);
         public string AppsTitle => L.Get("apps");
@@ -532,7 +510,7 @@ namespace Creaps.Hub
         public string T_Minimize => L.Get("minimize");
         public string T_Settings => L.Get("settings");
         public string T_CheckAll => L.Get("tray.check");
-        public Command CheckAllCommand => checkAllCommand ?? (checkAllCommand = new Command(_ => { CheckAll(); ShowNotice(L.Get("checkingNow")); OnCheckAsked(); }, () => !checking));
+        public Command CheckAllCommand => checkAllCommand ?? (checkAllCommand = new Command(_ => CheckNow(), () => !Checking));
         Command checkAllCommand;
         public string T_Close => L.Get("close");
         public string Summary
@@ -541,13 +519,12 @@ namespace Creaps.Hub
             {
                 int n = Apps.Count, inst = Apps.Count(a => a.IsInstalled), up = Apps.Count(a => a.HasUpdate);
                 string s = inst == 0 ? L.F("summaryNone", n) : up == 0 ? L.F("summary0", n, inst) : up == 1 ? L.F("summary1", n, inst) : L.F("summary", n, inst, up);
-                return s + (checking ? L.Get("checking") : offline ? L.Get("offline") : "");
+                return s + (appsChecking ? L.Get("checking") : offline ? L.Get("offline") : "");
             }
         }
 
         public Command InstallAllCommand { get; }
         public Command UpdateAllCommand { get; }
         public Command LangCommand { get; }
-        public Command HubUpdateCommand { get; }
     }
 }

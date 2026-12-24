@@ -52,7 +52,9 @@ public sealed class PanelWindow : Window
         var apps = model.InstalledApps;
         var stack = new StackPanel { Width = Cols * Tile };
         var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(6, 0, 0, 8) };
-        head.Children.Add(Ui.Row(8, new Avalonia.Controls.Shapes.Path { Data = Brand.Flame, Fill = Ui.Res("Text1"), Stretch = Stretch.Uniform, Height = 17, VerticalAlignment = VerticalAlignment.Center }, Ui.Text("Creaps Hub", 13.5, "Text1", FontWeight.SemiBold)));
+        var brand = Ui.Row(8, new Avalonia.Controls.Shapes.Path { Data = Brand.Flame, Fill = Ui.Res("Text1"), Stretch = Stretch.Uniform, Height = 17, VerticalAlignment = VerticalAlignment.Center }, Ui.Text("Creaps Hub", 13.5, "Text1", FontWeight.SemiBold));
+        if (model.HasHubUpdate) brand.Children.Add(Dot(HorizontalAlignment.Left, VerticalAlignment.Center, new Thickness(-3, 1, 0, 0)));
+        head.Children.Add(brand);
         var open = Link("\uE8A7", L.Get("flyout.openHub"), App.OpenHub); Grid.SetColumn(open, 1); head.Children.Add(open);
         stack.Children.Add(head);
 
@@ -70,9 +72,8 @@ public sealed class PanelWindow : Window
 
         stack.Children.Add(new Border { Height = 1, Background = Ui.Res("Line"), Margin = new Thickness(2, 8, 2, 6) });
         var foot = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        int n = model.Apps.Count(a => a.HasUpdate);
-        var left = n > 0
-            ? Link("\uE896", n == 1 ? L.Get("flyout.update1") : L.F("flyout.updates", n), () => { App.OpenHub(); if (model.UpdateAllCommand.CanExecute(null)) model.UpdateAllCommand.Execute(null); }, "TintText")
+        var left = model.UpdateCount > 0
+            ? Link("\uE896", model.PanelUpdateText, () => { App.OpenHub(); if (model.UpdateAllCommand.CanExecute(null)) model.UpdateAllCommand.Execute(null); }, "TintText")
             : Link("\uE72C", L.Get("tray.check"), () => { App.OpenHub(); model.CheckNow(); });
         left.HorizontalAlignment = HorizontalAlignment.Left; foot.Children.Add(left);
         var quit = Link("\uE7E8", L.Get("flyout.quit"), App.Quit); Grid.SetColumn(quit, 1); foot.Children.Add(quit);
@@ -85,14 +86,17 @@ public sealed class PanelWindow : Window
         };
     }
 
-    /// <summary>The app's icon and its name; a small dot when it has an update.</summary>
+    /// <summary>The red dot: something is waiting here. The ring in the panel's colour sets it apart from the icon.</summary>
+    static Ellipse Dot(HorizontalAlignment h, VerticalAlignment v, Thickness margin) => new() { Width = 13, Height = 13, Fill = UpdateBadge.Red, Stroke = new SolidColorBrush(Color.Parse("#17191F")), StrokeThickness = 2, HorizontalAlignment = h, VerticalAlignment = v, Margin = margin };
+
+    /// <summary>The app's icon and its name; a red dot when it has an update.</summary>
     Button TileFor(AppItem a)
     {
         var img = new Image { Source = a.Icon, Width = 38, Height = 38, HorizontalAlignment = HorizontalAlignment.Center };
         RenderOptions.SetBitmapInterpolationMode(img, BitmapInterpolationMode.HighQuality);
         var name = new TextBlock { Text = a.Name, HorizontalAlignment = HorizontalAlignment.Center };
         var p = new Panel { Width = 78, Children = { Ui.Col(6, img, name) } };
-        if (a.HasUpdate) p.Children.Add(new Ellipse { Width = 7, Height = 7, Fill = Ui.Res("Accent"), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, 14, 0) });
+        if (a.IsOutdated) p.Children.Add(Dot(HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, -3, 13, 0)));
         var b = Ui.Button(p, "tile", () => { CloseNow(); if (a.Installed?.NeedsApproval == true) App.OpenHub(); model.Open(a); });
         ToolTip.SetTip(b, a.OpenTip);
         return b;

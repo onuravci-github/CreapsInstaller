@@ -14,17 +14,27 @@
                 <RowDefinition Height="64"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <!-- Title bar: logo + wordmark | Hub update, Update all, Install all | language, window buttons -->
+            <!-- Title bar: logo + wordmark, the Hub's version or update | Update all, Install all | language, window buttons -->
             <Grid x:Name="TitleBar" Background="Transparent">
                 <StackPanel Orientation="Horizontal" Margin="28,0,0,0" VerticalAlignment="Center">
                     <Path Data="{x:Static h:Brand.Flame}" Fill="#E7E9EE" Stretch="Uniform" Height="30" VerticalAlignment="Center"/>
                     <TextBlock Text="Creaps" Foreground="#E7E9EE" FontSize="17" FontWeight="SemiBold" Margin="10,0,0,1" VerticalAlignment="Center"/>
-                    <!-- The Hub's own update -->
-                    <Button Style="{StaticResource Secondary}" Margin="18,0,0,0" Height="30" Tag="15" FontSize="12" Padding="14,0" Command="{Binding HubUpdateCommand}"
+                    <!-- The Hub itself: its version, or its update. Opens the Hub's card. -->
+                    <Button x:Name="HubChip" Style="{StaticResource Chip}" Margin="16,1,0,0" Command="{Binding HubCardCommand}" ToolTip="{Binding HubChipTip}"
+                            Visibility="{Binding HubChipQuiet, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding HubChipText}" VerticalAlignment="Center"/>
+                            <TextBlock Text="&#xE73E;" FontFamily="{StaticResource Glyphs}" FontSize="10" Foreground="{StaticResource Good}" VerticalAlignment="Center" Margin="7,1,0,0"
+                                       Visibility="{Binding HubShowsTick, Converter={StaticResource BoolToVis}}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource Primary}" Margin="16,1,0,0" Height="30" Tag="15" FontSize="12.5" Padding="8,0,14,0" Command="{Binding HubCardCommand}" ToolTip="{Binding HubChipTip}"
                             Visibility="{Binding HasHubUpdate, Converter={StaticResource BoolToVis}}">
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="7" Height="7" Fill="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,1,8,0"/>
-                            <TextBlock Text="{Binding HubUpdateText}" VerticalAlignment="Center"/>
+                            <Border Width="17" Height="17" CornerRadius="8.5" Background="{StaticResource BadgeRed}" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <TextBlock Text="{Binding HubBadge}" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,1"/>
+                            </Border>
+                            <TextBlock Text="{Binding HubChipText}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -57,6 +67,61 @@
                 <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.5"/></Border.Effect>
                 <TextBlock Text="{Binding Notice}" Foreground="{StaticResource Text1}" FontSize="13"/>
             </Border>
+            <!-- The Hub's own card: version, update, progress. A click beside it or Esc closes it. -->
+            <Grid x:Name="HubCard" Grid.RowSpan="2" Visibility="{Binding HubCardOpen, Converter={StaticResource BoolToVis}}">
+                <Border Background="#66000000" MouseLeftButtonDown="HubCard_Outside"/>
+                <Border Width="380" Margin="28,58,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" CornerRadius="14" Background="{StaticResource CardHover}" BorderBrush="{StaticResource Line2}" BorderThickness="1" Padding="20,18,20,20">
+                    <Border.Effect><DropShadowEffect BlurRadius="34" ShadowDepth="8" Direction="270" Opacity="0.6"/></Border.Effect>
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{x:Static h:Brand.Flame}" Fill="{StaticResource Accent}" Stretch="Uniform" Height="34" VerticalAlignment="Center"/>
+                                <StackPanel Margin="13,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding HubTitle}" Foreground="{StaticResource Text1}" FontSize="16" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding HubVersionText}" Foreground="{StaticResource Text2}" FontSize="12.5"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <Button Style="{StaticResource ChromeButton}" Content="&#xE8BB;" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-10,0" Command="{Binding HubCloseCommand}" ToolTip="{Binding T_Close}"/>
+                        </Grid>
+                        <Rectangle Height="1" Fill="{StaticResource Line2}" Margin="0,16,0,15"/>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Text="&#xE73E;" FontFamily="{StaticResource Glyphs}" FontSize="13" Foreground="{StaticResource Good}" Margin="0,3,9,0" VerticalAlignment="Top" Visibility="{Binding HubShowsTick, Converter={StaticResource BoolToVis}}"/>
+                            <TextBlock Text="{Binding HubStatus}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource Text1}"/>
+                                        <Style.Triggers><DataTrigger Binding="{Binding HubFailed}" Value="True"><Setter Property="Foreground" Value="{StaticResource Warn}"/></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </DockPanel>
+                        <Border Height="4" CornerRadius="2" Background="{StaticResource Track}" Margin="0,12,0,2" Visibility="{Binding HubUpdating, Converter={StaticResource BoolToVis}}">
+                            <Border CornerRadius="2" Background="{StaticResource Accent}" HorizontalAlignment="Left" Width="{Binding HubProgress, Mode=OneWay, Converter={x:Static h:Scale.I}, ConverterParameter=338}"/>
+                        </Border>
+                        <TextBlock Text="{Binding HubDetail}" Foreground="{StaticResource Text2}" FontSize="12.5" TextWrapping="Wrap" Margin="0,5,0,0" Visibility="{Binding HasHubDetail, Converter={StaticResource BoolToVis}}"/>
+                        <StackPanel Margin="0,14,0,0" Visibility="{Binding HasHubNotes, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding HubNotesTitle}" Foreground="{StaticResource Text2}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <ItemsControl ItemsSource="{Binding HubNotes}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,3">
+                                            <Ellipse DockPanel.Dock="Left" Width="4" Height="4" Fill="{StaticResource Text3}" VerticalAlignment="Top" Margin="2,7,10,0"/>
+                                            <TextBlock Text="{Binding}" Foreground="{StaticResource Text1}" FontSize="12.5" TextWrapping="Wrap" MaxHeight="52" TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <Grid>
+                            <Button Style="{StaticResource Secondary}" Content="{Binding HubActionText}" Command="{Binding HubCheckCommand}" HorizontalAlignment="Left" Margin="0,18,0,0" Visibility="{Binding HubCanCheck, Converter={StaticResource BoolToVis}}"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0" Visibility="{Binding HubCanUpdate, Converter={StaticResource BoolToVis}}">
+                                <Button Style="{StaticResource Secondary}" Content="{Binding HubLaterText}" Command="{Binding HubCloseCommand}"/>
+                                <Button Style="{StaticResource Primary}" Content="{Binding HubActionText}" MinWidth="104" Margin="10,0,0,0" Command="{Binding HubUpdateCommand}"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </Grid>
         <Border CornerRadius="16" BorderThickness="1" BorderBrush="#1AFFFFFF" IsHitTestVisible="False"/>
     </Grid>

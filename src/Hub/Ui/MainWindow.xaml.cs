@@ -15,7 +15,13 @@ namespace Creaps.Hub
             this.model = model;
             InitializeComponent();
             DataContext = model;
-            PreviewKeyDown += (s, e) => { if (Hub.HandleKey(e.Key)) e.Handled = true; };
+            PreviewKeyDown += (s, e) =>
+            {
+                if (model.HubCardOpen && e.Key == Key.Escape) { model.HubCardOpen = false; e.Handled = true; }
+                else if (Hub.HandleKey(e.Key)) e.Handled = true;
+            };
+            TaskbarItemInfo = new System.Windows.Shell.TaskbarItemInfo();
+            model.UpdatesChanged += ShowBadge; ShowBadge();
             Card.Clip = new RectangleGeometry(new Rect(0, 0, Card.Width, Card.Height), 16, 16);
             TitleBar.MouseLeftButtonDown += (s, e) => { if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is FrameworkElement fe && !(fe.TemplatedParent is System.Windows.Controls.Button)) DragMove(); };
             // Back from another window (an uninstaller, an app): see what changed.
@@ -30,6 +36,13 @@ namespace Creaps.Hub
             double w = Card.Width + 56, h = Card.Height + 56;
             double k = Math.Min(1, Math.Min((wa.Width - 8) / w, (wa.Height - 8) / h));
             if (k < 1) Root.LayoutTransform = new ScaleTransform(k, k);
+        }
+
+        /// <summary>The red number on the taskbar button (the tray icon has its own).</summary>
+        void ShowBadge()
+        {
+            TaskbarItemInfo.Overlay = UpdateBadge.Taskbar(model.UpdateCount);
+            TaskbarItemInfo.Description = model.UpdatesText;
         }
 
         TrayIcon tray;
@@ -102,6 +115,7 @@ namespace Creaps.Hub
         }
 
         void Settings_Click(object s, RoutedEventArgs e) => SettingsMenu.Show((FrameworkElement)s);
+        void HubCard_Outside(object s, MouseButtonEventArgs e) { model.HubCardOpen = false; e.Handled = true; }
         void Minimize_Click(object s, RoutedEventArgs e) => WindowState = WindowState.Minimized;
         void Close_Click(object s, RoutedEventArgs e) => Close();
     }

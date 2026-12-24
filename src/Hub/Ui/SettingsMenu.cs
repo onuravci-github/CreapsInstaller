@@ -38,7 +38,8 @@ namespace Creaps.Hub
             }
         }
 
-        const string HubKey = @"Software\Creaps\Hub";
+        /// <summary>A test Hub (its own data folder) has its own settings too.</summary>
+        static string HubKey => Paths.Root == Paths.DefaultRoot ? @"Software\Creaps\Hub" : @"Software\Creaps\InstallerTest\Hub";
 
         /// <summary>Closing the window keeps the Hub in the notification area (and "Start with Windows" starts it there).</summary>
         public static bool TrayOnClose
@@ -69,6 +70,9 @@ namespace Creaps.Hub
             }
             Row(L.Get("autostart"), () => AutoStart, v => AutoStart = v);
             Row(L.Get("trayOnClose"), () => TrayOnClose, v => TrayOnClose = v);
+            // the Hub's version and its update
+            list.Children.Add(new Border { Height = 1, Background = (Brush)Application.Current.FindResource("Line2"), Margin = new Thickness(8, 5, 8, 5) });
+            Row("Creaps Hub " + HubInfo.Version, () => false, v => { popup.IsOpen = false; if (HubModel.Current != null) { HubModel.Current.HubCardOpen = true; if (!HubModel.Current.HasHubUpdate) HubModel.Current.HubCheckCommand.Execute(null); } });
 
             var shadow = new Border { CornerRadius = new CornerRadius(12), Background = new SolidColorBrush(Color.FromRgb(10, 10, 12)), Margin = new Thickness(2, 4, 2, 0), Opacity = 0.7, Effect = new BlurEffect { Radius = 20 } };
             var box = new Border { CornerRadius = new CornerRadius(12), Background = new SolidColorBrush(Color.FromRgb(0x21, 0x24, 0x2C)), BorderBrush = new SolidColorBrush(Color.FromRgb(0x34, 0x38, 0x44)), BorderThickness = new Thickness(1), Padding = new Thickness(6), Child = list };

@@ -23,14 +23,25 @@ namespace Creaps.Hub
                 Font = new Font("Segoe UI", 9.75f), Padding = new WF.Padding(4, 6, 4, 6), DropShadowEnabled = true,
             };
             menu.Opening += (s, e) => { Build(); e.Cancel = false; };
-            icon = new WF.NotifyIcon { Text = "Creaps Hub", Icon = Icon.ExtractAssociatedIcon(Paths.Exe), ContextMenuStrip = menu };
+            icon = new WF.NotifyIcon { Text = "Creaps Hub", ContextMenuStrip = menu };
             // left click: the small panel with the installed apps; double click: the Hub window
             icon.MouseClick += (s, e) => { if (e.Button == WF.MouseButtons.Left && HubModel.Current != null) TrayFlyout.Toggle(HubModel.Current, open); };
-            icon.MouseDoubleClick += (s, e) => { if (e.Button == WF.MouseButtons.Left) { TrayFlyout.Current?.Close(); open(); } };
-            Build();
+            icon.MouseDoubleClick += (s, e) => { if (e.Button == WF.MouseButtons.Left) { TrayFlyout.Current?.CloseNow(); open(); } };
+            if (HubModel.Current != null) HubModel.Current.UpdatesChanged += Badge;
+            Badge();
         }
 
-        static int Updates => HubModel.Current?.Apps.Count(a => a.HasUpdate) ?? 0;
+        static int Updates => HubModel.Current?.UpdateCount ?? 0;
+
+        /// <summary>The red number on the icon, the same in words when the mouse is on it.</summary>
+        void Badge()
+        {
+            var old = icon.Icon;
+            icon.Icon = UpdateBadge.Tray(Updates);
+            old?.Dispose();
+            var t = Updates > 0 ? "Creaps Hub · " + HubModel.Current.UpdatesText : "Creaps Hub";
+            icon.Text = t.Length > 63 ? t.Substring(0, 63) : t;   // Windows' limit
+        }
 
         void Build()
         {
@@ -42,10 +53,9 @@ namespace Creaps.Hub
             if (n > 0)
                 Item(L.F("tray.updates", n), () => { open(); var m = HubModel.Current; if (m != null && m.UpdateAllCommand.CanExecute(null)) m.UpdateAllCommand.Execute(null); }, accent: true);
             else
-                Item(L.Get("tray.check"), () => HubModel.Current?.CheckAll());
+                Item(L.Get("tray.check"), () => { open(); HubModel.Current?.CheckNow(); });
             menu.Items.Add(new WF.ToolStripSeparator());
             Item(L.Get("tray.exit"), exit);
-            icon.Text = n > 0 ? "Creaps Hub · " + L.F("tray.updates", n) : "Creaps Hub";
         }
 
         void Item(string text, Action run, bool bold = false, bool accent = false)
@@ -56,9 +66,13 @@ namespace Creaps.Hub
             menu.Items.Add(it);
         }
 
-        public bool Visible { get => icon.Visible; set { icon.Visible = value; if (value) Build(); } }
+        public bool Visible { get => icon.Visible; set { icon.Visible = value; if (value) Badge(); } }
 
-        public void Dispose() { icon.Visible = false; icon.Dispose(); menu.Dispose(); }
+        public void Dispose()
+        {
+            if (HubModel.Current != null) HubModel.Current.UpdatesChanged -= Badge;
+            icon.Visible = false; icon.Icon?.Dispose(); icon.Dispose(); menu.Dispose();
+        }
 
         // the Hub's palette (Styles.xaml / AppMenu)
         static readonly Color Bg = Color.FromArgb(0x21, 0x24, 0x2C), Border = Color.FromArgb(0x34, 0x38, 0x44), Hover = Color.FromArgb(0x2F, 0x33, 0x3D),

@@ -28,6 +28,9 @@ public partial class MainWindow : Window
         settings.Click += (_, _) => Overlay.ShowSettings(settings);
         model.MenuRequested += (app, anchor) => { if (anchor != null) Overlay.ShowAppMenu(app, anchor); };
 
+        var beside = this.FindControl<Border>("HubCardOutside");
+        beside.PointerPressed += (_, e) => { model.HubCardOpen = false; e.Handled = true; };
+
         var bar = this.FindControl<Panel>("TitleBar");
         bar.PointerPressed += (_, e) =>
         {
@@ -91,6 +94,7 @@ public partial class MainWindow : Window
         // the menus at the top of the screen have these keys: not twice
         if (cmd && e.Key is Key.W or Key.M or Key.R or Key.OemComma && NativeMenu.GetIsNativeMenuExported(this)) return;
         if (e.Key == Key.Escape && Overlay.CloseTop()) e.Handled = true;
+        else if (e.Key == Key.Escape && model.HubCardOpen) { model.HubCardOpen = false; e.Handled = true; }
         else if (cmd && e.Key == Key.W) { Close(); e.Handled = true; }
         else if (cmd && e.Key == Key.M) { WindowState = WindowState.Minimized; e.Handled = true; }
         else if (e.Key == Key.Enter && Overlay.Return()) e.Handled = true;

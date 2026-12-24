@@ -48,7 +48,11 @@ bu deponun son sürümünden indirip çalıştır.
 - **Bilgiler nereden gelir:** uygulama listesi bu depodaki `catalog.json` (çevrimdışıyken Hub'ın içindeki kopya kullanılır).
   Sürümler ve notlar her uygulamanın GitHub sürümlerinden, ekran görüntüleri her uygulamanın `docs/` klasöründen gelir (önbelleğe alınır).
   Neyin kurulu olduğunu uygulamaların kaldırma kayıtlarından okur.
-- **Kendini günceller:** bu depoda `CreapsHub.exe` içeren daha yeni bir sürüm varsa başlık çubuğunda görünür.
+- **Bekleyen güncellemeler:** görev çubuğu düğmesinde ve tepsi simgesinde (Mac'te Dock'ta ve menü çubuğunda) sayısını gösteren kırmızı rozet, tepsi panelinde uygulamanın üstünde kırmızı nokta.
+  Hub açılışta ve tepsideyken de üç saatte bir bakar; bağlantı yoksa on dakika sonra yeniden dener.
+- **Kendini günceller:** sürümü logonun yanında yazar. Tıklayınca güncel olup olmadığını gösterir, yeniden denetler ya da yeni sürümü notlarıyla sunar.
+  **Tümünü güncelle** önce uygulamaları, en son Hub'ı günceller.
+- **Bir uygulamadan açılınca:** Hub o uygulamanın güncellemesini, yoksa kendininkini gösterir.
 - Hub GitHub'a isteklerinden başka bir şey göndermez. Günlüğü ve önbelleği `%LOCALAPPDATA%\Creaps\Hub` içindedir.
 
 ### Mac'te Creaps Hub

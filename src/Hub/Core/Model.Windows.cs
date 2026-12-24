@@ -103,29 +103,20 @@ namespace Creaps.Hub
                 : code == 2 ? L.Get("done.cancelled") : L.F("err.failed", code);   // 2: closed / cancelled in the setup window
             a.Phase = Phase.None;
             var again = a.RunningBefore; a.RunningBefore = null;
-            if (code == 0 && again != null && again.Count > 0) { var dir = a.Installed?.Dir; Relaunching = Task.Run(() => { Thread.Sleep(800); Restart.Relaunch(again, dir); }); }
+            if (code == 0 && again != null && again.Count > 0) { var dir = a.Installed?.Dir; Relaunching = Task.WhenAll(Relaunching, Task.Run(() => { Thread.Sleep(800); Restart.Relaunch(again, dir); })); }
             RaiseCounts();
         }
 
-        /// <summary>The last "open the updated app again" (tests wait for it).</summary>
+        /// <summary>Updated apps being opened again (tests and the Hub's own update wait for it).</summary>
         public Task Relaunching = Task.CompletedTask;
 
         // ---------------- The Hub's own update ----------------
 
         void ApplyHubUpdate()
         {
+            if (hubUpdate == null || hubUpdating) return;
             if (IsBusy) { ShowNotice(L.Get("closeBusy")); return; }
-            hubUpdating = true; RaiseAll();
-            var f = hubUpdate;
-            Task.Run(() =>
-            {
-                bool ok = SelfUpdate.Apply(f);
-                Ui(() =>
-                {
-                    hubUpdating = false; RaiseAll();
-                    if (ok) { (Application.Current.MainWindow as MainWindow)?.ExitForUpdate(); Application.Current.Shutdown(); } else ShowNotice(L.Get("err.hub"));
-                });
-            });
+            RunHubUpdate(hubUpdate, () => { (Application.Current.MainWindow as MainWindow)?.ExitForUpdate(); Application.Current.Shutdown(); });
         }
     }
 }

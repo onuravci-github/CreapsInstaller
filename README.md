@@ -48,7 +48,11 @@ latest release and run it. No installation is needed.
 - **Where the data comes from:** the list of apps is `catalog.json` in this repository (the Hub has a copy built in for when it is offline).
   Versions and release notes come from each app's GitHub releases, and screenshots from each app's `docs/` folder (cached).
   The Hub reads what is installed from the apps' uninstall entries.
-- **Updates itself:** when this repository has a newer release with `CreapsHub.exe`, the title bar offers it.
+- **Waiting updates:** a red badge with their number on the taskbar button and the tray icon (on a Mac: Dock and menu bar), a red dot on the app in the tray panel.
+  The Hub looks at the start and every three hours, also in the tray, and tries again after ten minutes when there was no connection.
+- **Updates itself:** its version stands beside the logo. A click shows whether it is the latest, checks again, or offers the new version with its notes.
+  **Update all** updates the apps first and the Hub last.
+- **Opened from an app:** the Hub shows that app's update, or its own.
 - The Hub sends nothing but its requests to GitHub. Its log and cache are in `%LOCALAPPDATA%\Creaps\Hub`.
 
 ### Creaps Hub on a Mac

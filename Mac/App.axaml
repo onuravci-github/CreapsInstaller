@@ -21,6 +21,8 @@
     <SolidColorBrush x:Key="Warn" Color="#F5B451"/>
     <SolidColorBrush x:Key="Error" Color="#FF8A8F"/>
     <SolidColorBrush x:Key="Danger" Color="#C9414D"/>
+    <SolidColorBrush x:Key="Good" Color="#5CCB8F"/>
+    <SolidColorBrush x:Key="BadgeRed" Color="#E82F3A"/>
 
     <!-- a rounded thumb, no arrows, no visible track (the same as in Cutline) -->
     <ControlTheme x:Key="ScrollThumb" TargetType="Thumb">
@@ -113,6 +115,9 @@
     <Style Selector="Button.primary"><Setter Property="Background" Value="{StaticResource Accent}"/><Setter Property="Foreground" Value="White"/></Style>
     <Style Selector="Button.primary /template/ Border#bg"><Setter Property="BoxShadow" Value="0 5 14 -3 #667A6CFF"/></Style>
     <Style Selector="Button.primary:pointerover /template/ Border#shade"><Setter Property="Opacity" Value="0.1"/></Style>
+    <!-- "Hub 0.1.6 ✓" beside the logo: quiet, but clearly something to click -->
+    <Style Selector="Button.chip"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource Text2}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Height" Value="30"/><Setter Property="CornerRadius" Value="15"/><Setter Property="Padding" Value="12,0"/><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="Normal"/></Style>
+    <Style Selector="Button.chip:pointerover"><Setter Property="Background" Value="{StaticResource Line}"/><Setter Property="Foreground" Value="{StaticResource Text1}"/></Style>
     <Style Selector="Button.danger"><Setter Property="Background" Value="{StaticResource Danger}"/><Setter Property="Foreground" Value="White"/></Style>
     <Style Selector="Button.chrome"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#B4B9C4"/><Setter Property="CornerRadius" Value="8"/><Setter Property="Width" Value="40"/><Setter Property="Height" Value="36"/><Setter Property="Padding" Value="0"/><Setter Property="FocusAdorner"><FocusAdornerTemplate><Border Margin="-3" BorderBrush="#8F8BFF" BorderThickness="2" CornerRadius="11"/></FocusAdornerTemplate></Setter></Style>
     <Style Selector="Button.chrome:pointerover"><Setter Property="Background" Value="{StaticResource Hover}"/><Setter Property="Foreground" Value="{StaticResource Text1}"/></Style>

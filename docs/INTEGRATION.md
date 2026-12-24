@@ -222,6 +222,10 @@ shows its glow in their place (and its icon, once one is added).
 
 Release notes: the release body. Lines starting with `- ` become bullet points, `#` headings are skipped, and a `## Türkçe` section is the Turkish text.
 
+**Opening the Hub from an app** (from Hub 0.1.7 on): the Hub shows the app's page with "What's new" when that app has an update, else its own update.
+Windows: nothing to do, `CreapsLinks.OpenHub()` is enough, the Hub sees which program started it (`--show=Creaps.<Name>` says it directly).
+Mac: open `creapshub://show/Creaps.<Name>` (`/usr/bin/open` with that address); if that fails (an older Hub), `open -b Creaps.Hub` as before.
+
 The Hub's own update: a release of this repository with the assets `CreapsHub.exe` and `CreapsHub.exe.sha256` (`Package.cmd` puts both in `Dist\`).
 
 ## Notes

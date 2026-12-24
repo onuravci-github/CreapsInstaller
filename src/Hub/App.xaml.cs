@@ -18,6 +18,7 @@ namespace Creaps.Hub
     ///   --minimized                  start minimized (used by "Start with Windows")
     ///   --uninstall [--quiet]        remove the Hub itself (Windows' Installed apps runs this)
     ///   --installed-from=path        internal: the copy that installed this one (moved to the Recycle Bin if in Downloads)
+    ///   --show=Creaps.Tidy|hub       show this app's update (or the Hub's own); without it: the app that started the Hub (see Opener)
     ///   --lang=en|tr                 language (default: Windows' language)
     ///   --run-setups ...             internal: the elevated side that runs verified setups (see Runner)
     ///   --shot=file.png [--flyout] [--hover=App] [--open=App] [--tab=news] [--lightbox=n] [--wait=ms]
@@ -85,6 +86,7 @@ namespace Creaps.Hub
                 if (!first)
                 {
                     AllowSetForegroundWindow(-1);
+                    Opener.Leave(Opener.Find(args));
                     try { using (var ev = EventWaitHandle.OpenExisting(ShowEventName)) ev.Set(); } catch { }
                     foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Paths.Exe)))
                         if (p.Id != Process.GetCurrentProcess().Id && p.MainWindowHandle != IntPtr.Zero) { ShowWindow(p.MainWindowHandle, 9); SetForegroundWindow(p.MainWindowHandle); }
@@ -112,10 +114,15 @@ namespace Creaps.Hub
             if (shot == null)
             {
                 if (showEvent != null)
-                    ThreadPool.RegisterWaitForSingleObject(showEvent, (st, to) => Dispatcher.BeginInvoke(new Action(w.ShowFromTray)), null, -1, false);
+                    ThreadPool.RegisterWaitForSingleObject(showEvent, (st, to) => Dispatcher.BeginInvoke(new Action(() => { w.ShowFromTray(); model.ShowTarget(Opener.Take()); })), null, -1, false);
                 if (args.Contains("--minimized") && SettingsMenu.TrayOnClose) { w.ToTray(); return; }   // starts in the tray only
                 if (args.Contains("--minimized")) { w.WindowState = WindowState.Minimized; w.ShowActivated = false; }
                 w.Show();
+                if (args.Contains("--updated")) model.ShowNotice(L.F("hub.updated", HubInfo.Version));
+                else if (!args.Contains("--minimized")) model.ShowTarget(Opener.Find(args));
+#if LOCAL_TESTS || TEST_HOOKS
+                if (args.Contains("--test-hub-update")) TestHubUpdate(model);
+#endif
                 return;
             }
 
@@ -146,6 +153,12 @@ namespace Creaps.Hub
                     }
                 }
                 await Task.Delay(wait);
+                if (args.Contains("--hubcard")) model.HubCardOpen = true;
+#if LOCAL_TESTS || TEST_HOOKS
+                if (Arg("hubstate") != null) model.TestHubState(Arg("hubstate"));
+                if (Arg("show") != null) { model.ShowTarget(Arg("show")); await Task.Delay(1200); }
+                if (args.Contains("--badges")) { ShotBadges(shot); Shutdown(0); return; }
+#endif
                 if (args.Contains("--flyout")) { ShotFlyout(model, shot); Shutdown(0); return; }
                 w.UpdateLayout();
                 var rtb = new RenderTargetBitmap((int)w.ActualWidth, (int)w.ActualHeight, 96, 96, PixelFormats.Pbgra32);
@@ -179,6 +192,41 @@ namespace Creaps.Hub
         }
 
 #if LOCAL_TESTS || TEST_HOOKS
+        /// <summary>The badges for 0 to 12 updates: tray icon at 100, 125, 150 and 200 %, taskbar badge; each as it is and four times larger.</summary>
+        static void ShotBadges(string shot)
+        {
+            using (var bmp = new System.Drawing.Bitmap(1040, 620))
+            using (var g = System.Drawing.Graphics.FromImage(bmp))
+            {
+                g.Clear(System.Drawing.Color.FromArgb(0x1B, 0x1C, 0x22)); g.FillRectangle(System.Drawing.Brushes.WhiteSmoke, 0, 310, 1040, 310);
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+                int[] counts = { 0, 1, 3, 9, 12 };
+                for (int half = 0; half < 2; half++)
+                    for (int c = 0; c < counts.Length; c++)
+                    {
+                        int x = 10 + c * 205, y = 10 + half * 310;
+                        foreach (int size in new[] { 16, 20, 24, 32 })
+                            using (var i = UpdateBadge.Tray(counts[c], size)) using (var b = i.ToBitmap())
+                            { g.DrawImage(b, new System.Drawing.Rectangle(x, y, size, size)); if (size < 32) g.DrawImage(b, new System.Drawing.Rectangle(x + 40, y, size * 4, size * 4)); y += size < 32 ? size * 4 + 8 : 0; }
+                        var o = UpdateBadge.Taskbar(counts[c]);
+                        if (o == null) continue;
+                        var dv = new DrawingVisual(); using (var dc = dv.RenderOpen()) dc.DrawImage(o, new Rect(0, 0, 16, 16));
+                        var rtb = new RenderTargetBitmap(16, 16, 96, 96, PixelFormats.Pbgra32); rtb.Render(dv);
+                        var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(rtb)); var ms = new MemoryStream(); enc.Save(ms);
+                        using (var b = new System.Drawing.Bitmap(ms)) { g.DrawImage(b, new System.Drawing.Rectangle(x + 145, y - 100, 16, 16)); g.DrawImage(b, new System.Drawing.Rectangle(x + 140, y - 75, 48, 48)); }
+                    }
+                bmp.Save(shot);
+            }
+        }
+
+        /// <summary>Test: presses the Hub's own "Update" as soon as it is offered.</summary>
+        static async void TestHubUpdate(HubModel model)
+        {
+            for (int i = 0; i < 300 && !model.HubUpdateCommand.CanExecute(null); i++) await Task.Delay(100);
+            model.HubCardOpen = true;
+            model.HubUpdateCommand.Execute(null);
+        }
+
         /// <summary>Test: install one app through the whole Hub pipeline (release check, download, verify, runner), headless.</summary>
         void TestInstall(HubModel model, string name, string outFile)
         {

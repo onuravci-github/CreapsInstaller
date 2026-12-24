@@ -19,7 +19,9 @@ namespace Creaps.Hub;
 ///   --shots=folder        opens every screen with made-up versions and saves pictures (CREAPS_LANG=en|tr, CREAPS_DATA_DIR)
 ///   --livetest=folder --testapp=folder   Mac only: quarantine mark, Gatekeeper's answer, signature, closing and reopening a real app, Trash.
 ///                         testapp: this test build published as one file, as package.sh does (the app that gets installed, closed, replaced)
-///   --paneltest           Mac only, needs a desktop: a click on the menu bar icon opens the panel
+///   --paneltest           Mac only, needs a desktop: a click on the menu bar icon opens the panel; the red badges in the menu bar and the Dock
+///   --selfupdatetest=folder --testapp=folder --nextapp=folder   build machines only (it uses ~/Applications): a real Hub replaces itself
+///                         with the version a fake GitHub offers. nextapp: the same test build, published as 99.0.0
 /// </summary>
 static class MacTests
 {
@@ -31,7 +33,7 @@ static class MacTests
         code = 0; string V(string k) => args.FirstOrDefault(a => a.StartsWith(k))?[k.Length..];
         if (args.Contains("--paneltest")) { code = PanelTest(); return true; }
         Action<string> run = null; string dir = null;
-        if ((dir = V("--enginetest=")) != null) run = Engine; else if ((dir = V("--shots=")) != null) run = Shots; else if ((dir = V("--livetest=")) != null) run = d => LiveWithLoop(d, V("--testapp="));
+        if ((dir = V("--enginetest=")) != null) run = Engine; else if ((dir = V("--shots=")) != null) run = Shots; else if ((dir = V("--selfupdatetest=")) != null) run = d => SelfUpdateLive(d, V("--testapp="), V("--nextapp=")); else if ((dir = V("--livetest=")) != null) run = d => LiveWithLoop(d, V("--testapp="));
         if (run == null) return false;
         Console.OutputEncoding = Encoding.UTF8;
         if (Environment.GetEnvironmentVariable("CREAPS_DATA_DIR") is not { Length: > 0 }) { Console.WriteLine("Set CREAPS_DATA_DIR to a test folder first."); code = 2; return true; }
@@ -312,7 +314,7 @@ static class MacTests
         // GitHub's limit, no connection
         gh.ApiStatus = 403; var again = Model("One", "Two", "Win"); Refresh(again);
         Check("API limit: version from the release page", again.Apps[0].Release?.Version == "1.4.0" && again.Apps[0].HasUpdate, again.Apps[0].Release?.Version); Check("API limit: Windows-only release is not offered", again.Apps[2].Release == null && !again.Apps[2].CanAct); gh.ApiStatus = 200;
-        UpdateCheck.ApiBase = UpdateCheck.DownloadBase = "http://localhost:1"; var off = Model("One", "Win"); Refresh(off); Check("offline: saved information", off.Apps[0].Release?.FromCache == true && off.Summary.Contains("offline"), off.Summary); Check("offline: nothing is claimed about an unknown app", off.Apps[1].StatusText == L.Get("mac.unknown"), off.Apps[1].StatusText); UpdateCheck.ApiBase = UpdateCheck.DownloadBase = gh.Base;
+        UpdateCheck.ApiBase = UpdateCheck.DownloadBase = "http://localhost:1"; var off = Model("One", "Win"); Refresh(off); Check("offline: saved information", off.Apps[0].Release?.FromCache == true && off.Summary.Contains("offline"), off.Summary); Check("offline: nothing is claimed about an unknown app", off.Apps[1].StatusText == L.Get("check.unknown"), off.Apps[1].StatusText); UpdateCheck.ApiBase = UpdateCheck.DownloadBase = gh.Base;
 
         // a server that stops answering in the middle
         int limit = UpdateCheck.TimeoutMs; UpdateCheck.TimeoutMs = 700; gh.Stall = true; refreshAgain(); var sw = Stopwatch.StartNew(); m.Action(one); bool ended = Pump(25, () => !m.IsBusy); gh.Stall = false; UpdateCheck.TimeoutMs = limit;
@@ -326,12 +328,14 @@ static class MacTests
         Check("start at login goes through open, helpers survive", LoginItem.Plist("/Applications/Creaps Hub.app") is var pl && pl.Contains("<string>/usr/bin/open</string>") && pl.Contains("AbandonProcessGroup") && pl.Contains("/Applications/Creaps Hub.app"));
 
         // "Check for updates" always answers
-        gh.ApiStatus = 500; m.CheckReleases(); m.CheckNow(); Pump(20, () => !m.Checking); Check("check: updates known from before are still named", m.HasUpdates && m.Notice == L.Get("check.one"), m.Notice); var fail = Model("None"); fail.RefreshInstalled(); fail.CheckNow(); Pump(20, () => !fail.Checking); Check("check: a failed check says so", fail.Notice == L.Get("mac.unknown"), fail.Notice); gh.ApiStatus = 200;
+        gh.ApiStatus = 500; m.CheckReleases(); m.CheckNow(); Pump(20, () => !m.Checking); Check("check: updates known from before are still named", m.HasUpdates && m.Notice == L.Get("updates.one") + ".", m.Notice); var fail = Model("None"); fail.RefreshInstalled(); fail.CheckNow(); Pump(20, () => !fail.Checking); Check("check: a failed check says so", fail.Notice == L.Get("check.unknown"), fail.Notice); gh.ApiStatus = 200;
         var fresh = Model("Two"); fresh.RefreshInstalled(); fresh.CheckReleases(); fresh.CheckNow(); Pump(20, () => !fresh.Checking); Check("check: asked while one is running, it still answers", fresh.Notice == L.Get("check.none"), fresh.Notice);
 
         // the Hub's own release
-        const string H = "creaps-test/hub"; gh.Publish(H, "CreapsHub", "99.0.0", new byte[10]); Check("Hub update found", SelfUpdate.Check(H) is { Version: "99.0.0" } hu && hu.Url.EndsWith(MacPackages.FileName("CreapsHub", "99.0.0")));
-        gh.Publish(H, "CreapsHub", "99.0.0", null, mac: false); Check("Hub release for Windows only is not offered", SelfUpdate.Check(H) == null); gh.Publish(H, "CreapsHub", HubInfo.Version, new byte[10]); Check("same Hub version is not offered", SelfUpdate.Check(H) == null);
+        const string H = "creaps-test/hub"; gh.Publish(H, "CreapsHub", "99.0.0", new byte[10]); Check("Hub update found", SelfUpdate.Check(H, out _) is { Version: "99.0.0" } hu && hu.Url.EndsWith(MacPackages.FileName("CreapsHub", "99.0.0")));
+        gh.Publish(H, "CreapsHub", "99.0.0", null, mac: false); Check("Hub release for Windows only is not offered", SelfUpdate.Check(H, out _) == null); gh.Publish(H, "CreapsHub", HubInfo.Version, new byte[10]); Check("same Hub version is not offered", SelfUpdate.Check(H, out _) == null);
+
+        Waiting(gh, Model, apps, Done);
 
         // remove
         string lib = Sys.Library; foreach (var id in new[] { "One", "Two" }) { foreach (var d in HubModel.DataFolders("Creaps." + id)) { Directory.CreateDirectory(d); File.WriteAllText(Path.Combine(d, "settings.json"), "{}"); } Directory.CreateDirectory(Path.Combine(lib, "LaunchAgents")); File.WriteAllText(Path.Combine(lib, "LaunchAgents", "Creaps." + id + ".plist"), "x"); }
@@ -342,6 +346,96 @@ static class MacTests
 
         // texts
         foreach (var kv in MacTexts.T) Check("text in two languages: " + kv.Key, kv.Value.Length == 2 && kv.Value.All(t => t.Length > 0) && Holes(kv.Value[0]) == Holes(kv.Value[1]));
+    }
+
+    /// <summary>What waits for an update: the number on the badges, when it is looked for, the Hub's own update, opened from an app.
+    /// (Shared code: the same on Windows.) One 1.2.0 of 1.4.0 and Two 0.1.0 of 0.1.0 are installed.</summary>
+    static void Waiting(FakeGitHub gh, Func<string[], HubModel> model, string apps, Func<HubModel, bool> done)
+    {
+        const string H = "creaps-test/hubself"; var now = DateTime.UtcNow;
+        HubModel Fresh() { var x = model(new[] { "One", "Two" }); x.Catalog.HubRepo = H; x.RefreshInstalled(); return x; }
+        void All(HubModel x) { x.CheckAll(); Check("  check finished", Pump(20, () => !x.Checking)); }
+        gh.Publish(H, "CreapsHub", HubInfo.Version, new byte[10]);
+        var m = Fresh(); int raised = 0; m.UpdatesChanged += () => raised++;
+        Check("badge: nothing before the first check", m.UpdateCount == 0 && HubModel.BadgeNumber(0) == "" && m.UpdatesText == "");
+        All(m);
+        Check("badge: one app waits", m.UpdateCount == 1 && HubModel.BadgeNumber(1) == "1" && raised > 0 && m.UpdatesText == "1 update is ready" && m.PanelUpdateText == "1 update ready · Update", m.UpdatesText);
+        Check("Hub: its version is always shown, and that it is the latest", m.HubChipText == "Hub " + HubInfo.Version && m.HubShowsTick && m.HubStatus == L.Get("hub.current") && m.HubDetail.StartsWith("Last checked") && m.HubCanCheck && !m.HubCanUpdate, m.HubStatus);
+        gh.Publish(H, "CreapsHub", "99.0.0", new byte[10]); m.CheckNow(); Pump(20, () => !m.Checking);
+        Check("badge: the Hub counts too, the answer says how many", m.UpdateCount == 2 && m.Notice == "2 updates are ready." && m.UpdateAllText == "Update all (2)", m.Notice);
+        Check("Hub: update offered with its notes", m.HasHubUpdate && m.HubChipText == "Hub 99.0.0 is ready" && m.HubNotes.SequenceEqual(new[] { "First", "Second" }) && m.HubActionText == "Update" && m.HubUpdateCommand.CanExecute(null), m.HubStatus);
+        L.Lang = "tr"; Check("Hub: notes in Turkish", m.HubNotes.SequenceEqual(new[] { "Birinci" }) && m.UpdatesText == "2 güncelleme hazır", m.UpdatesText); L.Lang = "en";
+        gh.ApiStatus = 500; All(m); Check("a failed check forgets nothing", m.UpdateCount == 2 && m.HubStatus == "Hub 99.0.0 is ready.", m.HubStatus);
+        gh.ApiStatus = 403; var limited = Fresh(); All(limited); Check("API limit: the Hub's update from the release page", limited.HasHubUpdate && limited.UpdateCount == 2, limited.HubStatus); gh.ApiStatus = 200;
+        Check("badge: at most 9+", HubModel.BadgeNumber(9) == "9" && HubModel.BadgeNumber(10) == "9+");
+
+        // looking again by itself, also in the tray
+        All(m); now = DateTime.UtcNow; int asked = gh.Requests;
+        m.LookAgain(now.AddMinutes(170)); Check("looks again: not before three hours", !m.Checking && gh.Requests == asked);
+        m.LookAgain(now.AddMinutes(181)); Check("looks again: after three hours", m.Checking); Pump(20, () => !m.Checking);
+        Check("looks again: one round is one question per app and one for the Hub", gh.Requests - asked == 3, gh.Requests - asked);
+        MakeAside(apps, "One", "1.4.0", () => { m.LookAgain(DateTime.UtcNow); Check("badge: an app that updated itself no longer counts", m.UpdateCount == 1 && !m.Checking && m.PanelUpdateText == "Hub 99.0.0 is ready · Update", m.PanelUpdateText); }); m.RefreshInstalled();
+        UpdateCheck.ApiBase = UpdateCheck.DownloadBase = "http://localhost:1"; var off = Fresh(); All(off); now = DateTime.UtcNow;
+        Check("offline: the Hub says so", off.HubStatus == "Couldn't check: no internet connection." && !off.HubShowsTick && off.HubCanCheck, off.HubStatus);
+        off.LookAgain(now.AddMinutes(8)); bool early = off.Checking; UpdateCheck.ApiBase = UpdateCheck.DownloadBase = gh.Base; off.LookAgain(now.AddMinutes(11)); bool soon = off.Checking; Pump(20, () => !off.Checking);
+        Check("offline: tried again after ten minutes, then as usual", !early && soon && off.HasHubUpdate && off.NextCheck > DateTime.UtcNow.AddHours(2.9));
+
+        // opened from an app
+        AppItem page = null; bool news = false; m.OpenPageRequested += (a, n) => { page = a; news = n; };
+        m.ShowTarget("Creaps.One"); Check("opened from an app: its update", page?.Name == "One" && news && !m.HubCardOpen); page = null;
+        m.ShowTarget(Path.Combine(m.Apps[0].Installed.Dir, "One.app", "Contents", "MacOS", "One")); Check("  the same by the program that opened it", page?.Name == "One"); page = null;
+        m.ShowTarget("Creaps.Two"); Check("opened from an app without an update: the Hub's own", page == null && m.HubCardOpen); m.HubCardOpen = false;
+        m.ShowTarget("../../x"); m.ShowTarget(null); m.ShowTarget(""); m.ShowTarget("C:\\Windows\\explorer.exe"); Check("opened by anything else: just the Hub", page == null && !m.HubCardOpen);
+        m.ShowTarget("hub"); Check("opened for the Hub itself", m.HubCardOpen); m.HubCardOpen = false;
+        gh.Publish("creaps-test/two", "Two", "0.2.0", new byte[10]); typeof(HubModel).GetField("lastCheckAll", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(m, DateTime.UtcNow.AddMinutes(-5));
+        m.ShowTarget("Creaps.Two"); bool waits = page == null && m.Checking && !m.HubCardOpen; Pump(20, () => !m.Checking); Check("the app knew first: looks, then shows it", waits && page?.Name == "Two" && !m.HubCardOpen, page?.Name);
+
+        // the Hub's own update goes wrong (no Applications folder here): said calmly, nothing lost
+        var run = typeof(HubModel).GetMethod("RunHubUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance); var found = SelfUpdate.Check(H, out _); bool closed = false;
+        run.Invoke(m, new object[] { found, (Action)(() => closed = true) }); bool busy = m.HubUpdating && m.HubCardOpen && m.HubStatus.StartsWith("Downloading Hub 99.0.0"); m.Install(new[] { m.Apps[0] }); bool refused = !m.IsBusy; Pump(20, () => !m.HubUpdating);
+        Check("Hub update: shown while it runs, no app is installed meanwhile", busy && refused);
+        Check("Hub update failed: said calmly, offered again, still counted", !closed && m.HubFailed && m.HubStatus == L.Get("err.hub") && m.HubDetail.StartsWith("Nothing changed") && m.HubActionText == "Try again" && m.UpdateCount == 3, m.HubStatus);
+        All(m); Check("  the next check clears it", !m.HubFailed && m.HubActionText == "Update");
+
+        // everything at once: the apps first, the Hub last
+        m.Dialog = null; m.HubCardOpen = false; MacInstaller.FailAt = "swap"; m.UpdateAllCommand.Execute(null); done(m); Pump(0.5); MacInstaller.FailAt = null;
+        Check("update all: an app failed: the Hub stays open so it can be read", m.Dialog == null && !m.HubUpdating && m.Apps.Any(a => a.StatusIsError));
+        gh.Publish("creaps-test/one", "One", "1.2.0", new byte[10]); gh.Publish("creaps-test/two", "Two", "0.1.0", new byte[10]); foreach (var a in m.Apps) { a.Message = null; a.MessageIsError = false; } All(m);
+        m.UpdateAllCommand.Execute(null); Pump(5, () => m.Dialog != null); Check("update all: then the Hub's own update", m.UpdateCount == 1 && m.Dialog != null, m.Dialog?.Title); m.Dialog = null;
+        gh.Publish(H, "CreapsHub", HubInfo.Version, new byte[10]); All(m); Check("badge: gone when nothing waits", m.UpdateCount == 0 && m.UpdatesText == "" && m.HubShowsTick);
+    }
+
+    /// <summary>Another version of an installed app, for a moment.</summary>
+    static void MakeAside(string apps, string name, string version, Action a)
+    {
+        string app = Path.Combine(apps, name + ".app"), aside = Path.Combine(apps, "..", "aside-" + name); Directory.Move(app, aside);
+        try { MakeApp(apps, name, "Creaps." + name, version); a(); } finally { Directory.Delete(app, true); Directory.Move(aside, app); }
+    }
+
+    /// <summary>A real Hub in ~/Applications finds the next version on a fake GitHub, downloads it, quits, is replaced and opened again.</summary>
+    static void SelfUpdateLive(string box, string testApp, string nextApp)
+    {
+        if (!Mac || Environment.GetEnvironmentVariable("CI") != "true") { Check("only on a build machine: it uses ~/Applications", false); return; }
+        Directory.CreateDirectory(box); string place = Path.Combine(Sys.Home, "Applications"), bundle = Path.Combine(place, "Creaps Hub.app"), data = Path.Combine(box, "data"), log = Path.Combine(data, "hub.log"), log2 = Path.Combine(Sys.Home, "Library", "Application Support", "Creaps", "Hub", "hub.log");
+        if (Directory.Exists(bundle)) { Check("no Hub installed yet", false, bundle); return; }
+        string Hub(string from, string version, string to)
+        {
+            var app = Path.Combine(to, "Creaps Hub.app"); var bin = Path.Combine(app, "Contents", "MacOS"); Directory.CreateDirectory(bin);
+            foreach (var f in Directory.GetFiles(from)) if (Path.GetExtension(f) is "" or ".dylib") File.Copy(f, Path.Combine(bin, Path.GetFileName(f)));
+            File.WriteAllText(Path.Combine(app, "Contents", "Info.plist"), Plist("Creaps.Hub", version, "CreapsHub")); foreach (var f in Directory.GetFiles(bin, "*.dylib")) Sign(f); Sign(app); return app;
+        }
+        using var gh = new FakeGitHub(); gh.Publish("onuravci-github/CreapsInstaller", "CreapsHub", "99.0.0", Zip(Hub(nextApp, "99.0.0", Path.Combine(box, "next")))); Hub(testApp, HubInfo.Version, place);
+        string Read(string f) { try { using var s = new StreamReader(new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)); return s.ReadToEnd(); } catch { return ""; } }
+        bool Until(Func<bool> f, int s) => SpinWait.SpinUntil(() => { Thread.Sleep(100); return f(); }, s * 1000);
+        Check("the old Hub opens", Sys.Open(bundle, new[] { "--data=" + data, "--api=" + gh.Base, "--test-hub-update" }) && Until(() => Restart.Snapshot(bundle) is { Count: 1 }, 30)); int old = Restart.Snapshot(bundle) is { Count: > 0 } l ? l[0].Pid : 0; var sw = Stopwatch.StartNew();
+        Check("downloaded and checked", Until(() => Read(log).Contains("99.0.0 ready, closing to swap"), 60), sw.ElapsedMilliseconds + " ms");
+        Check("the old Hub quit, the new one is in its place", Until(() => VersionAt(place, "Creaps Hub") == "99.0.0", 40), VersionAt(place, "Creaps Hub"));
+        Check("nothing hidden is left beside it", Until(() => Directory.GetDirectories(place, ".creaps-hub-*").Length == 0, 15));
+        bool New() => Restart.Snapshot(bundle) is { Count: 1 } r && r[0].Pid != old && Read(log2).Contains("start: Creaps Hub 99.0.0");
+        if (!Until(New, 15)) { Console.WriteLine("NOTE  macOS asks before the new Hub's first opening (no Apple certificate), as the Hub says beforehand; allowed here by hand"); Sys.Tool("/usr/bin/xattr", 20_000, "-dr", "com.apple.quarantine", bundle); Sys.Open(bundle, new[] { "--updated" }); }
+        Check("the new Hub runs, only one", Until(New, 30), Restart.Snapshot(bundle)?.Count); Sys.Tool("/usr/sbin/screencapture", 20_000, "-x", Path.Combine(box, "after.png"));
+        foreach (var f in new[] { log, log2 }) foreach (var line in Read(f).Split('\n').Where(x => x.Contains("hub:") || x.Contains("start:") || x.Contains("test:") || x.Contains("error"))) Console.WriteLine("  log  " + line.Trim());
+        Restart.Close(bundle);
     }
 
     /// <summary>Apple Silicon and Intel: the right package by itself, the wrong one never.</summary>
@@ -384,8 +478,8 @@ static class MacTests
             // the Hub itself
             Publish("1.5.0"); const string H = "creaps-test/hubkind"; string An(string k) => FakeGitHub.Asset(H, "99.0.0", "CreapsHub-99.0.0-Mac-" + k + ".zip", 5) + "," + FakeGitHub.Asset(H, "99.0.0", "CreapsHub-99.0.0-Mac-" + k + ".zip.sha256", 5);
             gh.Releases[H] = FakeGitHub.Json("99.0.0", An("x64") + "," + An("arm64"));
-            foreach (var k in new[] { "arm64", "x64" }) { MacPackages.Arch = k; Check("kind: the Hub's own update on " + k, SelfUpdate.Check(H)?.Url.EndsWith("-Mac-" + k + ".zip") == true); }
-            gh.Releases[H] = FakeGitHub.Json("99.0.0", An("x64")); MacPackages.Arch = "arm64"; Check("kind: Hub release only for Intel is not taken", SelfUpdate.Check(H) == null);
+            foreach (var k in new[] { "arm64", "x64" }) { MacPackages.Arch = k; Check("kind: the Hub's own update on " + k, SelfUpdate.Check(H, out _)?.Url.EndsWith("-Mac-" + k + ".zip") == true); }
+            gh.Releases[H] = FakeGitHub.Json("99.0.0", An("x64")); MacPackages.Arch = "arm64"; Check("kind: Hub release only for Intel is not taken", SelfUpdate.Check(H, out _) == null);
         }
         finally { MacPackages.Arch = was; Sys.SkipSignature = false; if (Directory.Exists(Path.Combine(apps, "Chip.app"))) Directory.Delete(Path.Combine(apps, "Chip.app"), true); }
     }
@@ -504,6 +598,7 @@ static class MacTests
         AppBuilder.Configure<App>().UsePlatformDetect().WithHubFont().With(new MacOSPlatformOptions { ShowInDock = false }).AfterSetup(_ => DispatcherTimer.RunOnce(() =>
         {
             var policy = (long)Native.Send(Native.Send(Native.objc_getClass("NSApplication"), Native.Sel("sharedApplication")), Native.Sel("activationPolicy")); Console.WriteLine((policy == 1 ? "PASS" : "FAIL") + "  started in the menu bar only: no Dock icon  [" + policy + "]"); policyOk = policy == 1;
+            HubModel.Current.TestHubState("ready"); HubModel.Current.HubCardOpen = false;
             // the window: are the system's buttons in line with the logo, and can the Hub's own buttons in the bar still be clicked?
             App.OpenHub(); DispatcherTimer.RunOnce(() =>
             {
@@ -518,10 +613,13 @@ static class MacTests
                 // Avalonia's own menu items: found and named, the keys left to the menu
                 var names = NativeMenu.GetMenu(Application.Current).Items.OfType<NativeMenuItem>().Where(i => i is not NativeMenuItemSeparator).Select(i => i.Header).ToArray(); bool named = new[] { "services", "hide", "hideOthers", "showAll", "quit" }.All(k => names.Contains(L.Get("bar." + k))) && names.Length == 8 && NativeMenu.GetIsNativeMenuExported(w);
                 if (!named) policyOk = false; Console.WriteLine((named ? "PASS" : "FAIL") + "  menu bar: every item has the Hub's text  [" + string.Join(" | ", names) + "]");
+                bool dock = Native.DockBadgeNow() == "1"; if (!dock) policyOk = false; Console.WriteLine((dock ? "PASS" : "FAIL") + "  the Dock icon has the number  [" + Native.DockBadgeNow() + "]");
                 w.ToMenuBar();
             }, TimeSpan.FromSeconds(3));
             DispatcherTimer.RunOnce(() => {
-            StatusItem.Show(); var (native, x, y) = StatusItem.TestClick();
+            HubModel.Current.TestHubState("ready"); HubModel.Current.HubCardOpen = false; StatusItem.Show(); Pump2(1.5); var (native, x, y) = StatusItem.TestClick();
+            var (shown, bf, ib, through) = StatusItem.TestBadge(); bool inside2 = shown && through && bf.X >= 0 && bf.Y >= 0 && bf.X + bf.W <= ib.W + 0.5 && bf.Y + bf.H <= ib.H + 0.5; if (!inside2) policyOk = false;
+            Console.WriteLine((inside2 ? "PASS" : "FAIL") + $"  the menu bar icon has the red number, clicks go through it  [badge {bf.X:0.#},{bf.Y:0.#} {bf.W:0.#}x{bf.H:0.#} in {ib.W:0.#}x{ib.H:0.#}, through {through}]");
             Console.WriteLine($"native={native} icon at {x:0},{y:0}");
             DispatcherTimer.RunOnce(() =>
             {
@@ -535,6 +633,16 @@ static class MacTests
     }
 
     // ---------- pictures ----------
+
+    /// <summary>The two pictures of the menu bar icon as StatusItem places them.</summary>
+    static Control MenuBarPicture(int n, int k)
+    {
+        Avalonia.Media.Imaging.Bitmap B(byte[] png) => new(new MemoryStream(png)); double s = UpdateBadge.Badge;
+        var p = new Canvas { Width = UpdateBadge.Width * k, Height = (UpdateBadge.Height + 2) * k };
+        var f = new Image { Source = B(UpdateBadge.Flame()), Width = UpdateBadge.Width * k, Height = UpdateBadge.Height * k, OpacityMask = null }; var b = new Image { Source = B(UpdateBadge.Number(n)), Width = s * k, Height = s * k };
+        var grey = new Border { Width = f.Width, Height = f.Height, Background = Avalonia.Media.Brushes.Gray, OpacityMask = new Avalonia.Media.ImageBrush(B(UpdateBadge.Flame())) }; Canvas.SetTop(grey, k); p.Children.Add(grey);
+        Canvas.SetLeft(b, (UpdateBadge.Width - s) * k); p.Children.Add(b); return p;
+    }
 
     static void Shots(string dir)
     {
@@ -613,6 +721,22 @@ static class MacTests
         foreach (var n in new[] { "Tidy", "Painter", "Scrapbook" }) Directory.Delete(Path.Combine(apps, n + ".app"), true); m.RefreshInstalled(); panel = new PanelWindow(m); panel.Show(); Shot("19-panel-empty", panel); panel.Close();
         w.Width = 900; w.Height = 600; Pump(0.5); Shot("20-small"); Whole("small window"); w.Hub.Open(App_("Painter"), false); Shot("21-small-page"); w.Hub.Back(false);
         var before = L.Lang; Click(Find(b => b.Command == m.LangCommand)); Check("language button changes the screen", L.Lang != before && w.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == (before == "tr" ? "Apps" : "Uygulamalar"))); Shot("22-other-language"); L.Set(before);
+
+        // updates: none, one, several; the Hub's own card in every state; the panel; the menu bar's badge
+        w.Width = 1280; w.Height = 800; foreach (var (n, v) in new[] { ("Tidy", "0.0.11"), ("Painter", "0.0.5"), ("Scrapbook", "0.0.7"), ("Capture", "0.0.7") }) MakeApp(apps, n, "Creaps." + n, v); Sys.TestNeedsApproval = _ => false;
+        void Put(string n, string v) { Directory.Delete(Path.Combine(apps, n + ".app"), true); MakeApp(apps, n, "Creaps." + n, v); m.RefreshInstalled(); }
+        void Panel(string name) { var p2 = new PanelWindow(m); p2.Show(); Shot(name, p2); p2.Close(); }
+        Button Named(string n) => w.FindControl<Button>(n);
+        m.RefreshInstalled(); m.TestHubState("current"); m.HubCardOpen = false; Shot("30-none"); Check("no update: the Hub's version is shown all the same", m.UpdateCount == 0 && Named("HubChip").IsEffectivelyVisible && !Named("HubChipReady").IsEffectivelyVisible); Panel("31-none-panel");
+        Click(Named("HubChip")); Shot("32-hub-current"); Check("a click on it opens the Hub's card", m.HubCardOpen && Named("HubCheck").IsEffectivelyVisible); Esc(); Check("Esc closes it", !m.HubCardOpen);
+        Put("Tidy", "0.0.10"); Shot("33-one"); Check("one update", m.UpdateCount == 1); Panel("34-one-panel");
+        Put("Painter", "0.0.4"); Put("Capture", "0.0.6"); m.TestHubState("ready"); Shot("35-hub-ready"); Check("the card offers the update", Named("HubUpdateButton").IsEffectivelyVisible && m.UpdateCount == 4); w.MouseDown(new Point(900, 500), MouseButton.Left); w.MouseUp(new Point(900, 500), MouseButton.Left); Pump(0.3); Check("a click beside the card closes it", !m.HubCardOpen && !w.Hub.PageOpen);
+        Shot("36-many"); Check("several updates: the Hub's button stands out", Named("HubChipReady").IsEffectivelyVisible && !Named("HubChip").IsEffectivelyVisible); Panel("37-many-panel");
+        foreach (var s in new[] { "downloading", "restarting", "offline", "failed" }) { m.TestHubState(s); Shot("38-hub-" + s); } m.TestHubState("checkfailed"); Shot("39-hub-checkfailed"); m.TestHubState("current"); m.HubCardOpen = false;
+        w.ShowSettings(); Shot("40-settings"); Click(Find(b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Creaps Hub " + HubInfo.Version))); Check("settings lead to the Hub's card", m.HubCardOpen); m.HubCardOpen = false;
+        m.ShowTarget("Creaps.Tidy"); Pump(0.6); Shot("41-from-tidy"); Check("opened from Tidy: its page with what's new", w.Hub.PageOpen && m.Selected.Name == "Tidy" && m.WhatsNewTab); w.Hub.Back(false);
+        var strip2 = new StackPanel { Spacing = 10 }; foreach (var dark in new[] { true, false }) { var row = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 24, Background = dark ? Avalonia.Media.Brushes.Black : Avalonia.Media.Brushes.White }; foreach (var n in new[] { 1, 3, 9, 10 }) foreach (var k in new[] { 1, 4 }) row.Children.Add(MenuBarPicture(n, k)); strip2.Children.Add(row); }
+        var bw = new Window { Width = 760, Height = 190, Content = strip2 }; bw.Show(); Shot("42-menu-bar-badge", bw); bw.Close();
     }
 }
 #endif
