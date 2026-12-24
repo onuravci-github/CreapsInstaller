@@ -420,7 +420,7 @@ static class MacTests
     static void SelfUpdateLive(string box, string testApp, string nextApp)
     {
         if (!Mac || Environment.GetEnvironmentVariable("CI") != "true") { Check("only on a build machine: it uses ~/Applications", false); return; }
-        Directory.CreateDirectory(box); string place = Path.Combine(Sys.Home, "Applications"), bundle = Path.Combine(place, "Creaps Hub.app"), data = Path.Combine(box, "data"), log = Path.Combine(data, "hub.log"), log2 = Path.Combine(Sys.Home, "Library", "Application Support", "Creaps", "Hub", "hub.log");
+        Directory.CreateDirectory(box); string place = Path.Combine(Sys.Home, "Applications"), bundle = Path.Combine(place, "Creaps Hub.app"), data = Path.Combine(box, "data"), log = Path.Combine(data, "hub.log"), log2 = Path.Combine(Paths.Root, "hub.log");   // "open" hands CREAPS_DATA_DIR on to the new Hub
         if (Directory.Exists(bundle)) { Check("no Hub installed yet", false, bundle); return; }
         string Hub(string from, string version, string to)
         {
